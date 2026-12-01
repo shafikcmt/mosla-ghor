@@ -215,4 +215,22 @@ class StorefrontSeoTest extends TestCase
         config(['app.seo_canonical_redirect' => false]);
         $this->get('http://www.moslamart.com/faq')->assertOk();
     }
+
+    public function test_backfill_migration_redirects_known_old_slugs_from_search_console(): void
+    {
+        $this->seoProduct('premium-cinnamon-daruchini');
+        $this->seoProduct('premium-kaju-badam-cashew-nuts-bangladesh');
+        $this->seoProduct('premium-green-cardamom-choto-elach', ['show_in_wholesale' => true]);
+
+        (require database_path('migrations/2026_12_01_000002_backfill_product_slug_redirects.php'))->up();
+        (require database_path('migrations/2026_12_01_000002_backfill_product_slug_redirects.php'))->up(); // idempotent
+
+        $this->get('/products/daruchini')->assertStatus(301)->assertRedirect(route('products.show', 'premium-cinnamon-daruchini'));
+        $this->get('/products/Kajubadam')->assertStatus(301)->assertRedirect(route('products.show', 'premium-kaju-badam-cashew-nuts-bangladesh'));
+        $this->get('/products/premium-green-cardamom-wholesale?mode=wholesale')->assertStatus(301)
+            ->assertRedirect(route('products.show', 'premium-green-cardamom-choto-elach').'?mode=wholesale');
+        // target product missing (jira) → untouched, stays a real 404
+        $this->get('/products/jira')->assertNotFound();
+        $this->get('/products/premium-cinnamon-daruchini')->assertOk();
+    }
 }

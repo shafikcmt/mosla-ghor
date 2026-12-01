@@ -26,7 +26,7 @@ class ProductSlugRedirects
 
     public static function remember(int $productId, string $oldSlug): void
     {
-        $oldSlug = trim($oldSlug);
+        $oldSlug = mb_strtolower(trim($oldSlug));
         if ($oldSlug === '' || ! self::ready()) {
             return;
         }
@@ -40,7 +40,7 @@ class ProductSlugRedirects
     public static function forget(string $slug): void
     {
         if ($slug !== '' && self::ready()) {
-            DB::table(self::TABLE)->where('old_slug', $slug)->delete();
+            DB::table(self::TABLE)->where('old_slug', mb_strtolower($slug))->delete();
         }
     }
 
@@ -50,12 +50,12 @@ class ProductSlugRedirects
         if ($oldSlug === '' || ! self::ready()) {
             return null;
         }
-        $productId = DB::table(self::TABLE)->where('old_slug', $oldSlug)->value('product_id');
+        $productId = DB::table(self::TABLE)->where('old_slug', mb_strtolower($oldSlug))->value('product_id');
         if (! $productId) {
             return null;
         }
         $slug = Product::active()->whereKey($productId)->value('slug');
 
-        return $slug && $slug !== $oldSlug ? $slug : null;
+        return $slug && mb_strtolower($slug) !== mb_strtolower($oldSlug) ? $slug : null;
     }
 }
