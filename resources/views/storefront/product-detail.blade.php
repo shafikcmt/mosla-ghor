@@ -103,6 +103,8 @@
     {!! json_encode(array_filter([
         '@context'    => 'https://schema.org/',
         '@type'       => 'Product',
+        '@id'         => $canonical.'#product',
+        'url'         => $canonical,
         'name'        => $product->display_name,
         'image'       => $main,
         'description' => $metaDesc,
@@ -114,6 +116,8 @@
             'priceCurrency' => 'BDT',
             'price'         => $lowestRetail,
             'availability'  => $product->isInStock() ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            'itemCondition' => 'https://schema.org/NewCondition',
+            'priceValidUntil' => now()->addYear()->toDateString(),
             'url'           => $canonical,
         ] : null,
         'aggregateRating' => $reviewCount > 0 ? [
@@ -129,6 +133,16 @@
             'datePublished' => $r->created_at?->toDateString(),
         ])->values()->all() : null,
     ], fn($v) => !is_null($v)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+    </script>
+    <script type="application/ld+json">
+    {!! json_encode([
+        '@context' => 'https://schema.org/',
+        '@type'    => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => $siteName, 'item' => url('/').'/'],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $product->display_name, 'item' => $canonical],
+        ],
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
     </script>
 
     <style>

@@ -28,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Meta's first-party cookies are set by fbevents.js, not Laravel — never try to decrypt them.
         $middleware->encryptCookies(except: ['_fbp', '_fbc']);
         // Admin-controlled maintenance mode (after session/auth so admins can be recognised).
+        $middleware->web(prepend: [\App\Http\Middleware\CanonicalHost::class]);
         $middleware->web(append: [\App\Http\Middleware\MaintenanceMode::class, \App\Http\Middleware\CaptureMarketingSource::class, \App\Http\Middleware\NoindexUtilityPages::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

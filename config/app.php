@@ -55,6 +55,9 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     // Reverse proxies whose X-Forwarded-* headers are trusted: '*' or comma list of IPs/CIDRs.
+    // 301 www/http variants onto APP_URL (see App\Http\Middleware\CanonicalHost). Set false to disable.
+    'seo_canonical_redirect' => env('SEO_CANONICAL_REDIRECT', true),
+
     'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
 
     /*

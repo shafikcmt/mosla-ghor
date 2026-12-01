@@ -176,4 +176,43 @@ class StorefrontSeoTest extends TestCase
         $this->assertSame(route('customer.wholesale.products.show', 'c'), $ws->publicUrl('retail'));
         $this->assertSame(route('customer.wholesale.products.show', 'c'), $ws->publicUrl('wholesale'));
     }
+
+    public function test_product_json_ld_has_offer_for_retail_breadcrumb_and_no_fake_price_for_wholesale(): void
+    {
+        $retail = $this->seoProduct('ld-retail');
+        $retail->syncPrices();
+        $this->seoProduct('ld-ws', ['show_in_retail' => false, 'show_in_wholesale' => true]);
+
+        $html = $this->get('/products/ld-retail')->assertOk()->getContent();
+        preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $html, $m);
+        $docs = array_map(fn ($j) => json_decode($j, true), $m[1]);
+        $types = array_column($docs, '@type');
+        $this->assertContains('Product', $types);
+        $this->assertContains('BreadcrumbList', $types);
+        $product = $docs[array_search('Product', $types)];
+        $this->assertSame(route('products.show', 'ld-retail'), $product['url']);
+        $this->assertSame('BDT', $product['offers']['priceCurrency']);
+
+        $ws = $this->get('/wholesale/products/ld-ws')->assertOk()->getContent();
+        preg_match_all('#<script type="application/ld\+json">(.*?)</script>#s', $ws, $m2);
+        foreach ($m2[1] as $j) {
+            $this->assertArrayNotHasKey('offers', json_decode($j, true));
+        }
+    }
+
+    public function test_www_and_http_variants_301_to_the_app_url_host(): void
+    {
+        config(['app.url' => 'https://moslamart.com']);
+
+        $this->get('http://www.moslamart.com/faq?x=1')->assertStatus(301)->assertRedirect('https://moslamart.com/faq?x=1');
+        $this->withHeaders(['X-Forwarded-Proto' => 'http'])->get('http://moslamart.com/faq')->assertStatus(301)->assertRedirect('https://moslamart.com/faq');
+        // already canonical (proxy says https, or no proxy header) → no redirect, no loop
+        $this->withHeaders(['X-Forwarded-Proto' => 'https'])->get('http://moslamart.com/faq')->assertOk();
+        $this->get('http://moslamart.com/faq')->assertOk();
+        // POST and /up are never redirected
+        $this->get('http://www.moslamart.com/up')->assertOk();
+
+        config(['app.seo_canonical_redirect' => false]);
+        $this->get('http://www.moslamart.com/faq')->assertOk();
+    }
 }

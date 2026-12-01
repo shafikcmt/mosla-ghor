@@ -150,7 +150,7 @@ Route::get('/sitemap.xml', function () {
 Route::get('/feeds/meta.xml', [\App\Http\Controllers\MetaFeedController::class, 'show'])->name('feeds.meta');
 
 Route::get('/robots.txt', function () {
-    $body = "User-agent: *\nDisallow: /admin\nDisallow: /vendor\nDisallow: /customer\nDisallow: /checkout\nDisallow: /order\nDisallow: /invoice\nDisallow: /v/\nAllow: /\n\nSitemap: ".url('/sitemap.xml')."\n";
+    $body = "User-agent: *\nDisallow: /admin\nDisallow: /vendor\nDisallow: /customer\nDisallow: /checkout\nDisallow: /order\nDisallow: /invoice\nDisallow: /v/\nDisallow: /cart/\nDisallow: /address/\nDisallow: /wholesale/variants\nAllow: /\n\nSitemap: ".url('/sitemap.xml')."\n";
     return response($body, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
 });
 
