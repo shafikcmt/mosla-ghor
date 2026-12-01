@@ -223,7 +223,7 @@ class MarketingSourceTest extends TestCase
     {
         $product = $this->wholesaleProduct();
         foreach (['/', '/products/cumin', '/faq'] as $path) {
-            $html = $this->get($path.'?utm_source=facebook&utm_campaign=x&fbclid=zzz')->assertOk()->getContent();
+            $html = $this->followingRedirects()->get($path.'?utm_source=facebook&utm_campaign=x&fbclid=zzz')->assertOk()->getContent();
             preg_match_all('/<link rel="canonical" href="([^"]*)"/', $html, $c);
             preg_match_all('/<meta property="og:url" content="([^"]*)"/', $html, $o);
             foreach (array_merge($c[1], $o[1]) as $url) {

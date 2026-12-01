@@ -10,9 +10,7 @@
                     : ($product->activeVariants->first()?->activePrices->where('sell_type', 'retail') ?? collect());
                 $wholesaleOnly = ! $product->show_in_retail;
                 $visibleInMode = $listMode === 'wholesale' ? $product->show_in_wholesale : $product->show_in_retail;
-                $detailUrl = $wholesaleOnly
-                    ? route('products.show', ['product' => $product->slug, 'mode' => 'wholesale'])
-                    : route('products.show', $product->slug);
+                $detailUrl = $product->publicUrl($wholesaleOnly ? 'wholesale' : 'retail');
             @endphp
             <article data-list-product="{{ $product->id }}" style="{{ $visibleInMode ? '' : 'display:none;' }}" class="bg-white rounded-xl border border-green-50 shadow-sm hover:shadow-md transition-shadow flex overflow-hidden">
 

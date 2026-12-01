@@ -1,7 +1,7 @@
 {{-- Text-first পাইকারি card for the home page: what a business buyer decides on
      (MOQ, delivery, quick quote), no photo. Needs $product. --}}
 @php
-    $wtUrl = route('products.show', ['product' => $product->slug, 'mode' => 'wholesale']);
+    $wtUrl = $product->publicUrl('wholesale');
     $wtCat = $product->cat;
 @endphp
 <article class="hm-ws-tile" data-discovery-product="{{ $product->id }}" data-channel="wholesale">

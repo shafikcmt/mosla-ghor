@@ -47,6 +47,21 @@ return Application::configure(basePath: dirname(__DIR__))
             }
             return response()->view('errors.413', ['message' => $message], 413);
         });
+        // Old product slug → 301 to the current URL (instead of a 404 Google keeps retrying).
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, $request) {
+            if (! $request->isMethod('GET') || ! ($e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException)) {
+                return null;
+            }
+            if (! preg_match('#^(wholesale/)?products/([^/]+)$#', $request->path(), $m)) {
+                return null;
+            }
+            $slug = \App\Support\ProductSlugRedirects::currentSlugFor(rawurldecode($m[2]));
+            if (! $slug) {
+                return null;
+            }
+            $keep = http_build_query($request->query());
+            return redirect()->to(route($m[1] ? 'customer.wholesale.products.show' : 'products.show', $slug).($keep !== '' ? '?'.$keep : ''), 301);
+        });
         // Redirect back with a friendly message on CSRF token expiry (419)
         $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, $request) {
             if ($request->expectsJson()) {

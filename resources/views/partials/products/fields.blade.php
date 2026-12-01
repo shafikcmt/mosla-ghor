@@ -150,6 +150,6 @@
     <p class="pe-note">পণ্য পেন্ডিং থাকলে অ্যাডমিনকে অনুমোদনের অনুরোধ করুন। শুধু সক্রিয় করলেই অনুমোদন হয় না।</p>
     @endif
     @if($product && $product->is_active && (!$product->vendor_id || $product->approval_status === 'approved') && ($product->show_in_retail || $product->show_in_wholesale))
-    <a class="pe-back" href="{{ route('products.show', ['product'=>$product->slug, 'mode'=>$product->isWholesale() ? 'wholesale' : 'retail']) }}" target="_blank" rel="noopener">ওয়েবসাইটে দেখুন ↗</a>
+    <a class="pe-back" href="{{ $product->publicUrl($product->isWholesale() ? 'wholesale' : 'retail') }}" target="_blank" rel="noopener">ওয়েবসাইটে দেখুন ↗</a>
     @endif
 </section>

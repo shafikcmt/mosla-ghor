@@ -18,7 +18,7 @@
     @if($heroProducts->isNotEmpty())
     <div class="hm-hero-display hm-hero-products" data-hero-count="{{ $heroProducts->count() }}">
         @foreach($heroProducts as $heroProduct)
-        <a class="hm-hero-product" href="{{ route('products.show', ['product'=>$heroProduct->slug, 'mode'=>$heroProduct->show_in_retail ? 'retail' : 'wholesale']) }}">
+        <a class="hm-hero-product" href="{{ $heroProduct->publicUrl($heroProduct->show_in_retail ? 'retail' : 'wholesale') }}">
             <img class="product-artwork" src="{{ \App\Support\ProductMedia::url($heroProduct->main_image) }}" alt="{{ $heroProduct->display_name }}" onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif>
             <span>{{ $heroProduct->display_name }}</span>
         </a>

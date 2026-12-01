@@ -241,9 +241,12 @@ class ProductEditorTest extends TestCase
         $this->assertTrue(Product::active()->whereKey($product->id)->exists());
         $this->get('/')->assertOk()->assertViewHas('products', fn ($products) => $products->contains('id', $product->id));
         $this->get(route('products.show', $product->slug))->assertOk();
-        $this->get(route('products.show', ['product'=>$product->slug, 'mode'=>'wholesale']))->assertNotFound();
+        // Retail-only product with ?mode=wholesale is not a 404 any more — it 301s to the retail page.
+        $this->get(route('products.show', ['product'=>$product->slug, 'mode'=>'wholesale']))->assertStatus(301)->assertRedirect(route('products.show', $product->slug));
         $product->update(['show_in_retail'=>false, 'show_in_wholesale'=>true]);
-        $this->get(route('products.show', $product->slug))->assertOk();
+        // Wholesale-only: the retail URL 301s to its own wholesale page, which renders.
+        $this->get(route('products.show', $product->slug))->assertStatus(301)->assertRedirect(route('customer.wholesale.products.show', $product->slug));
+        $this->get(route('customer.wholesale.products.show', $product->slug))->assertOk();
         $product->update(['is_active'=>false]);
         $this->get(route('products.show', $product->slug))->assertNotFound();
         $product->update(['is_active'=>true, 'show_in_wholesale'=>false]);

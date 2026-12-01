@@ -99,7 +99,7 @@ class BotApiController extends Controller
             'data' => $query->limit($data['limit'] ?? 10)->get()->map(fn ($p) => [
                 'id' => $p->id,
                 'name' => $p->display_name,
-                'url' => route('products.show', $type === 'wholesale' ? ['product' => $p->slug, 'mode' => 'wholesale'] : $p->slug),
+                'url' => $p->publicUrl($type === 'wholesale' ? 'wholesale' : 'retail'),
                 'image' => ProductMedia::url($p->coverImage($type)),
                 'in_stock' => $p->isInStock(),
                 'retail' => PriceReply::retail($p),

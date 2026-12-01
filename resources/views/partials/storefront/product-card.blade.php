@@ -13,9 +13,7 @@
                 // the wholesale detail page; retail-visible products use the dual card.
                 $wholesaleOnly = ! $product->show_in_retail;
                 $visibleInMode = $listMode === 'wholesale' ? $product->show_in_wholesale : $product->show_in_retail;
-                $detailUrl = $wholesaleOnly
-                    ? route('products.show', ['product' => $product->slug, 'mode' => 'wholesale'])
-                    : route('products.show', $product->slug);
+                $detailUrl = $product->publicUrl($wholesaleOnly ? 'wholesale' : 'retail');
             @endphp
             @if(isset($previewMode))
                 @include('partials.storefront.product-preview')

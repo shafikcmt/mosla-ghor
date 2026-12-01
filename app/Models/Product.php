@@ -9,6 +9,17 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Product extends Model
 {
+    protected static function booted(): void
+    {
+        // Keep old URLs alive: remember the previous slug when it changes.
+        static::updated(function (Product $p) {
+            if ($p->wasChanged('slug')) {
+                \App\Support\ProductSlugRedirects::forget((string) $p->slug);
+                \App\Support\ProductSlugRedirects::remember((int) $p->id, (string) $p->getOriginal('slug'));
+            }
+        });
+    }
+
     protected $fillable = [
         'vendor_id',
         'approval_status',
@@ -302,6 +313,30 @@ class Product extends Model
         return $position > 1
             ? $this->display_name.' — ছবি '.\App\Support\UploadErrors::bn($position)
             : $this->display_name;
+    }
+
+    /** Active, and (for vendor products) approved — the same rule the public pages use. */
+    public function isPubliclyLive(): bool
+    {
+        return $this->is_active && (is_null($this->vendor_id) || $this->approval_status === 'approved');
+    }
+
+    /**
+     * Public detail URL that is actually valid for the channel — no 404/redirect hops.
+     * 'wholesale' on a retail+wholesale product keeps the existing ?mode=wholesale toggle.
+     */
+    public function publicUrl(string $mode = 'retail'): string
+    {
+        if ($mode === 'wholesale' && $this->show_in_wholesale && $this->show_in_retail) {
+            return route('products.show', ['product' => $this->slug, 'mode' => 'wholesale']);
+        }
+        if ($this->show_in_retail && ($mode !== 'wholesale' || ! $this->show_in_wholesale)) {
+            return route('products.show', $this->slug);
+        }
+
+        return $this->show_in_wholesale
+            ? route('customer.wholesale.products.show', $this->slug)
+            : route('products.show', $this->slug);
     }
 
     public function seoCanonical(): string

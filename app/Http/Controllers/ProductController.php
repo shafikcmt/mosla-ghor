@@ -19,6 +19,18 @@ class ProductController extends Controller
     {
         // Honor an explicit wholesale mode (?mode=wholesale / ?tab=wholesale|paykari)
         // and always show wholesale-only products in the enquiry layout.
+        if ($product->isPubliclyLive()) {
+            $keep = http_build_query($request->except(['mode', 'tab']));
+            $qs = $keep !== '' ? '?'.$keep : '';
+            // Wholesale-only product: its home is /wholesale/products/{slug} (no duplicate retail URL).
+            if ($product->isWholesale()) {
+                return redirect()->to(route('customer.wholesale.products.show', $product->slug).$qs, 301);
+            }
+            // ?mode=wholesale on a retail-only product used to 404 — send it to the retail page.
+            if ($this->wantsWholesaleMode($request) && ! $product->show_in_wholesale && $product->show_in_retail) {
+                return redirect()->to(route('products.show', $product->slug).$qs, 301);
+            }
+        }
         $wholesale = $this->wantsWholesaleMode($request) || $product->isWholesale();
         return $this->renderDetail($product, $wholesale);
     }
@@ -31,8 +43,13 @@ class ProductController extends Controller
     }
 
     /** Public WHOLESALE product detail page (/wholesale/products/{slug}) — price hidden, enquiry-only. */
-    public function showWholesale(Product $product)
+    public function showWholesale(Request $request, Product $product)
     {
+        // Retail-only product opened on the wholesale URL → its retail page, not a 404.
+        if ($product->isPubliclyLive() && ! $product->show_in_wholesale && $product->show_in_retail) {
+            $keep = http_build_query($request->except(['mode', 'tab']));
+            return redirect()->to(route('products.show', $product->slug).($keep !== '' ? '?'.$keep : ''), 301);
+        }
         return $this->renderDetail($product, true);
     }
 

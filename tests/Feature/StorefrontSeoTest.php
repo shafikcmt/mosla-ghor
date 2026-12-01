@@ -110,7 +110,7 @@ class StorefrontSeoTest extends TestCase
 
         // Wholesale-only: its wholesale URL, from both the retail URL and the wholesale URL.
         $wsUrl = route('customer.wholesale.products.show', 'ws-p');
-        $this->get(route('products.show', 'ws-p'))->assertOk()->assertSee($tag($wsUrl), false);
+        $this->get(route('products.show', 'ws-p'))->assertStatus(301)->assertRedirect($wsUrl);
         $this->get($wsUrl)->assertOk()->assertSee($tag($wsUrl), false)->assertSee('content="'.$wsUrl.'"', false);
 
         // Admin canonical_url still wins.
@@ -136,5 +136,44 @@ class StorefrontSeoTest extends TestCase
         $robots = $this->get('/robots.txt')->getContent();
         $this->assertStringNotContainsString('Disallow: /login', $robots);
         $this->assertStringNotContainsString('Disallow: /track-order', $robots);
+    }
+
+    public function test_old_and_mismatched_product_urls_redirect_instead_of_404(): void
+    {
+        $retail = $this->seoProduct('old-name');
+        $ws = $this->seoProduct('ws-old', ['show_in_retail' => false, 'show_in_wholesale' => true]);
+        $this->seoProduct('hidden-one', ['is_active' => false]);
+
+        // retail-only + ?mode=wholesale, and wholesale URL of a retail-only product → retail page
+        $this->get('/products/old-name?mode=wholesale&utm_source=fb')->assertStatus(301)
+            ->assertRedirect(route('products.show', 'old-name').'?utm_source=fb');
+        $this->get('/wholesale/products/old-name')->assertStatus(301)->assertRedirect(route('products.show', 'old-name'));
+        // wholesale-only retail URL → wholesale URL
+        $this->get('/products/ws-old')->assertStatus(301)->assertRedirect(route('customer.wholesale.products.show', 'ws-old'));
+
+        // slug change keeps the old URL alive (retail and wholesale)
+        $retail->update(['slug' => 'new-name']);
+        $ws->update(['slug' => 'ws-new']);
+        $this->get('/products/old-name')->assertStatus(301)->assertRedirect(route('products.show', 'new-name'));
+        $this->get('/wholesale/products/ws-old')->assertStatus(301)->assertRedirect(route('customer.wholesale.products.show', 'ws-new'));
+        $this->get('/products/new-name')->assertOk();
+
+        // a live product's own slug always wins over a stale redirect row
+        $this->seoProduct('old-name', ['name_en' => 'Reused']);
+        $this->get('/products/old-name')->assertOk();
+
+        // unknown, inactive → still a real 404 (no soft-404 redirect to home)
+        $this->get('/products/never-existed')->assertNotFound();
+        $this->get('/products/hidden-one')->assertNotFound();
+    }
+
+    public function test_publicUrl_never_points_at_a_404(): void
+    {
+        $this->assertSame(route('products.show', 'a'), $this->seoProduct('a')->publicUrl('wholesale'));
+        $both = $this->seoProduct('b', ['show_in_wholesale' => true]);
+        $this->assertSame(route('products.show', ['product' => 'b', 'mode' => 'wholesale']), $both->publicUrl('wholesale'));
+        $ws = $this->seoProduct('c', ['show_in_retail' => false, 'show_in_wholesale' => true]);
+        $this->assertSame(route('customer.wholesale.products.show', 'c'), $ws->publicUrl('retail'));
+        $this->assertSame(route('customer.wholesale.products.show', 'c'), $ws->publicUrl('wholesale'));
     }
 }

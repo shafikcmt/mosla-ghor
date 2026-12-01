@@ -1,6 +1,6 @@
 @php
     $previewWholesale = $previewMode === 'wholesale';
-    $previewUrl = route('products.show', ['product'=>$product->slug, 'mode'=>$previewWholesale ? 'wholesale' : 'retail']);
+    $previewUrl = $product->publicUrl($previewWholesale ? 'wholesale' : 'retail');
 @endphp
 <article class="hm-product-tile" data-discovery-product="{{ $product->id }}" data-channel="{{ $previewMode }}">
     <a class="hm-tile-image" href="{{ $previewUrl }}"><img class="product-artwork" src="{{ \App\Support\ProductMedia::url($product->coverImage($previewMode)) ?: asset('images/product-placeholder.svg') }}" alt="{{ $product->coverImageAlt($previewMode) }}" loading="lazy" decoding="async" width="400" height="300"></a>

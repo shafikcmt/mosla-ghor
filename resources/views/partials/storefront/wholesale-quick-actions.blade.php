@@ -9,7 +9,7 @@
     $qaDigits = preg_replace('/\D+/', '', \App\Models\WebsiteSetting::get('whatsapp_number'));
     $qaIntl   = $qaDigits === '' ? '' : (str_starts_with($qaDigits, '0') ? '88'.$qaDigits : $qaDigits);
     $qaName   = $product->name_bn ?: $product->name_en;
-    $qaUrl    = route('products.show', ['product' => $product->slug, 'mode' => 'wholesale']);
+    $qaUrl    = $product->publicUrl('wholesale');
     // Guests blocked from enquiring by the admin toggle → send them to the details page.
     $qaGuestBlocked = \App\Support\AuthSettings::guestBlocked('enquiry');
     $qaCompact = $compact ?? false;
