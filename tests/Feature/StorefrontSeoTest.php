@@ -117,4 +117,24 @@ class StorefrontSeoTest extends TestCase
         $this->get(route('customer.wholesale.products.show', 'custom-p'))->assertOk()
             ->assertSee($tag(url('/products/custom-p')), false);
     }
+
+    public function test_utility_pages_send_noindex_header_and_public_pages_do_not(): void
+    {
+        $this->seoProduct('pub-p', ['show_in_wholesale' => true]);
+        $this->seoProduct('pub-ws', ['show_in_retail' => false, 'show_in_wholesale' => true]);
+
+        foreach (['/login', '/register', '/login/otp', '/track-order', '/checkout/review', '/wholesale/enquiry-bag',
+                  '/account', '/vendor/login', '/vendor/register', '/admin/login', '/order/success/NOPE'] as $path) {
+            $this->get($path)->assertHeader('X-Robots-Tag', 'noindex, follow');
+        }
+
+        foreach (['/', '/faq', '/about', '/privacy-policy', '/products/pub-p', '/wholesale/products/pub-ws', '/sitemap.xml', '/robots.txt'] as $path) {
+            $this->get($path)->assertHeaderMissing('X-Robots-Tag');
+        }
+
+        // Nothing new is blocked in robots.txt (a Disallow would hide the noindex from Google).
+        $robots = $this->get('/robots.txt')->getContent();
+        $this->assertStringNotContainsString('Disallow: /login', $robots);
+        $this->assertStringNotContainsString('Disallow: /track-order', $robots);
+    }
 }
