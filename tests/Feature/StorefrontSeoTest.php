@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Product;
+use App\Models\User;
+use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -35,5 +38,53 @@ class StorefrontSeoTest extends TestCase
         $html = $this->get('/')->assertOk()->getContent();
         $this->assertStringNotContainsString('কম্বো/ব্যাগ', $html);
         $this->assertStringContainsString('href="/#categories"', $html);
+    }
+
+    private function seoProduct(string $slug, array $attrs = []): Product
+    {
+        return Product::create(array_replace(['name_bn' => 'পণ্য '.$slug, 'name_en' => ucfirst($slug), 'slug' => $slug,
+            'stock' => 5, 'retail_price_1kg' => 100, 'is_active' => true, 'show_in_retail' => true,
+            'show_in_wholesale' => false], $attrs));
+    }
+
+    public function test_sitemap_lists_only_canonical_200_urls(): void
+    {
+        $user = User::factory()->create(['role' => 'vendor']);
+        $vendor = Vendor::create(['user_id' => $user->id, 'shop_name' => 'Shop', 'slug' => 'shop', 'owner_name' => 'Owner',
+            'email' => 'v@example.test', 'phone' => '01712345678', 'status' => 'approved']);
+
+        $this->seoProduct('retail-only');
+        $this->seoProduct('both-channels', ['show_in_wholesale' => true]);
+        $this->seoProduct('wholesale-only', ['show_in_retail' => false, 'show_in_wholesale' => true]);
+        $this->seoProduct('own-canonical', ['canonical_url' => url('/products/own-canonical')]);
+        $this->seoProduct('inactive', ['is_active' => false]);
+        $this->seoProduct('hidden', ['show_in_retail' => false, 'show_in_wholesale' => false]);
+        $this->seoProduct('noindexed', ['meta_robots' => 'noindex,follow']);
+        $this->seoProduct('external-canonical', ['canonical_url' => 'https://example.com/products/external-canonical']);
+        $this->seoProduct('vendor-approved', ['vendor_id' => $vendor->id, 'approval_status' => 'approved']);
+        $this->seoProduct('vendor-pending', ['vendor_id' => $vendor->id, 'approval_status' => 'pending']);
+
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+        preg_match_all('#<loc>([^<]+)</loc>#', $xml, $m);
+        $locs = array_map('html_entity_decode', $m[1]);
+
+        $this->assertNotContains(url('/').'/?mode=wholesale', $locs);
+        $this->assertNotContains(route('track-order'), $locs);
+
+        foreach (['retail-only', 'both-channels', 'own-canonical', 'vendor-approved'] as $slug) {
+            $this->assertContains(route('products.show', $slug), $locs, $slug);
+        }
+        $this->assertContains(route('customer.wholesale.products.show', 'wholesale-only'), $locs);
+        $this->assertNotContains(route('products.show', 'wholesale-only'), $locs);
+
+        foreach (['inactive', 'hidden', 'noindexed', 'external-canonical', 'vendor-pending'] as $slug) {
+            $this->assertNotContains(route('products.show', $slug), $locs, $slug);
+            $this->assertNotContains(route('customer.wholesale.products.show', $slug), $locs, $slug);
+        }
+
+        // Every URL in the sitemap must answer 200 (no 404 / redirect handed to Google).
+        foreach ($locs as $loc) {
+            $this->get($loc)->assertOk();
+        }
     }
 }

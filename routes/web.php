@@ -105,9 +105,7 @@ Route::get('/products', function (\Illuminate\Http\Request $request) {
 Route::get('/sitemap.xml', function () {
     $urls = [
         ['loc' => url('/').'/',                      'priority' => '1.0', 'freq' => 'daily'],
-        ['loc' => url('/').'/?mode=wholesale',      'priority' => '0.8', 'freq' => 'daily'],
         ['loc' => route('faq'),                    'priority' => '0.5', 'freq' => 'monthly'],
-        ['loc' => route('track-order'),            'priority' => '0.3', 'freq' => 'yearly'],
         ['loc' => route('legal.privacy'),          'priority' => '0.2', 'freq' => 'yearly'],
         ['loc' => route('legal.terms'),            'priority' => '0.2', 'freq' => 'yearly'],
         ['loc' => route('legal.data-deletion'),    'priority' => '0.1', 'freq' => 'yearly'],
@@ -115,9 +113,31 @@ Route::get('/sitemap.xml', function () {
         ['loc' => route('legal.delivery'),         'priority' => '0.3', 'freq' => 'yearly'],
         ['loc' => route('legal.about'),            'priority' => '0.3', 'freq' => 'yearly'],
     ];
-    \App\Models\Product::active()->orderBy('id')->get(['slug', 'updated_at'])->each(function ($p) use (&$urls) {
-        $urls[] = ['loc' => route('products.show', $p->slug), 'priority' => '0.7', 'freq' => 'weekly', 'mod' => optional($p->updated_at)->toAtomString()];
-    });
+    // Only list URLs that return 200 and are their own canonical:
+    //  - retail-visible product  → /products/{slug}
+    //  - wholesale-only product  → /wholesale/products/{slug}
+    //  - noindex products, blank slugs, and products whose admin canonical_url
+    //    points to another host are left out.
+    $siteHost = preg_replace('/^www\./i', '', strtolower((string) parse_url(url('/'), PHP_URL_HOST)));
+    \App\Models\Product::active()->orderBy('id')
+        ->get(['id', 'slug', 'updated_at', 'show_in_retail', 'show_in_wholesale', 'canonical_url', 'meta_robots'])
+        ->each(function ($p) use (&$urls, $siteHost) {
+            if (trim((string) $p->slug) === '' || str_starts_with((string) $p->meta_robots, 'noindex')) {
+                return;
+            }
+            $default = $p->show_in_retail
+                ? route('products.show', $p->slug)
+                : route('customer.wholesale.products.show', $p->slug);
+            $custom = trim((string) $p->canonical_url);
+            if ($custom !== '') {
+                $host = preg_replace('/^www\./i', '', strtolower((string) parse_url($custom, PHP_URL_HOST)));
+                if ($host !== $siteHost) {
+                    return;
+                }
+                $default = $custom;
+            }
+            $urls[] = ['loc' => $default, 'priority' => '0.7', 'freq' => 'weekly', 'mod' => optional($p->updated_at)->toAtomString()];
+        });
     $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
     foreach ($urls as $u) {
         $xml .= '<url><loc>'.e($u['loc']).'</loc>'.(! empty($u['mod']) ? '<lastmod>'.$u['mod'].'</lastmod>' : '')
