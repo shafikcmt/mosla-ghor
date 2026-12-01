@@ -87,4 +87,34 @@ class StorefrontSeoTest extends TestCase
             $this->get($loc)->assertOk();
         }
     }
+
+    public function test_product_canonical_follows_sales_channel_on_every_url_variant(): void
+    {
+        $this->seoProduct('retail-p');
+        $this->seoProduct('both-p', ['show_in_wholesale' => true]);
+        $this->seoProduct('ws-p', ['show_in_retail' => false, 'show_in_wholesale' => true]);
+        $this->seoProduct('custom-p', ['show_in_wholesale' => true, 'canonical_url' => url('/products/custom-p')]);
+
+        $tag = fn (string $href) => '<link rel="canonical" href="'.$href.'">';
+
+        // Retail-visible: retail URL, also from the wholesale page and ?mode=wholesale variant.
+        foreach (['retail-p' => false, 'both-p' => true] as $slug => $hasWholesalePage) {
+            $this->get(route('products.show', $slug))->assertOk()->assertSee($tag(route('products.show', $slug)), false);
+            if ($hasWholesalePage) {
+                $this->get(route('products.show', [$slug, 'mode' => 'wholesale']))->assertOk()
+                    ->assertSee($tag(route('products.show', $slug)), false);
+                $this->get(route('customer.wholesale.products.show', $slug))->assertOk()
+                    ->assertSee($tag(route('products.show', $slug)), false);
+            }
+        }
+
+        // Wholesale-only: its wholesale URL, from both the retail URL and the wholesale URL.
+        $wsUrl = route('customer.wholesale.products.show', 'ws-p');
+        $this->get(route('products.show', 'ws-p'))->assertOk()->assertSee($tag($wsUrl), false);
+        $this->get($wsUrl)->assertOk()->assertSee($tag($wsUrl), false)->assertSee('content="'.$wsUrl.'"', false);
+
+        // Admin canonical_url still wins.
+        $this->get(route('customer.wholesale.products.show', 'custom-p'))->assertOk()
+            ->assertSee($tag(url('/products/custom-p')), false);
+    }
 }

@@ -306,7 +306,16 @@ class Product extends Model
 
     public function seoCanonical(): string
     {
-        return trim((string) $this->canonical_url) ?: route('products.show', $this->slug);
+        // Admin-set canonical always wins. Otherwise: retail-visible → retail URL;
+        // wholesale-only → its own wholesale URL (the retail URL is not its home).
+        $custom = trim((string) $this->canonical_url);
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        return $this->show_in_retail
+            ? route('products.show', $this->slug)
+            : route('customer.wholesale.products.show', $this->slug);
     }
 
     // ── Wholesale (Paykari) ───────────────────────────────────────────────────

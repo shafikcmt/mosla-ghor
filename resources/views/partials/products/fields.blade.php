@@ -122,7 +122,7 @@
             <summary>Advanced (শুধু অ্যাডমিন)</summary>
             <div class="pe-grid">
                 <label>Canonical URL
-                    <input type="url" name="canonical_url" value="{{ old('canonical_url', $product?->canonical_url) }}" maxlength="255" placeholder="{{ $product ? route('products.show', $product->slug) : $seoBaseUrl.'…' }}">
+                    <input type="url" name="canonical_url" value="{{ old('canonical_url', $product?->canonical_url) }}" maxlength="255" placeholder="{{ $product ? $product->seoCanonical() : $seoBaseUrl.'…' }}">
                     <small>ডুপ্লিকেট পেজ না থাকলে খালি রাখুন।</small>
                 </label>
                 <label>Robots
