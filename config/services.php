@@ -65,6 +65,13 @@ return [
         'redirect'      => env('FACEBOOK_REDIRECT_URI', '/auth/facebook/callback'),
     ],
 
+    // ── Google Tag Manager (GA4 is configured INSIDE GTM — never add a Measurement ID here) ──
+    // Container IDs are public (visible in page source), so a default is fine. Set GTM_CONTAINER_ID= (empty)
+    // in .env to switch GTM off completely.
+    'gtm' => [
+        'container_id' => env('GTM_CONTAINER_ID', 'GTM-KTWJ5BLD'),
+    ],
+
     // ── Meta Conversions API (token + switches live in admin → Marketing) ──
     'meta' => [
         'graph_version' => env('META_GRAPH_VERSION', 'v23.0'),

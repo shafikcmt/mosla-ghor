@@ -318,6 +318,7 @@ class ProductController extends Controller
 
         // Meta Pixel Lead on the next page (platform per scope + this product's vendor).
         \App\Support\MetaPixel::leadForProduct($product, 'lead-'.$enquiry->id);
+        \App\Support\Gtm::flash('contact_form_submit', ['form_type' => 'wholesale_enquiry']); // GTM: next page
         \App\Support\MetaCapi::leadForProduct($product, 'lead-'.$enquiry->id, [
             'phone' => $validated['customer_phone'], 'email' => $validated['customer_email'] ?? null,
             'name' => $validated['customer_name'], 'external_id' => $customer?->id,

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+    @include('partials.analytics.gtm-head')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -39,6 +40,7 @@
     @include('partials.marketing.pixel-head')
 </head>
 <body class="min-h-screen flex flex-col">
+@include('partials.analytics.gtm-body')
 
 {{-- Header (shared, responsive storefront navbar) --}}
 @include('partials.storefront.navbar')
@@ -102,5 +104,6 @@
 @yield('scripts')
 @include('partials.marketing.pixel-events')
 <script src="{{ asset('js/image-resize.js') }}?v=20260930" {{ \App\Support\ServerLimits::scriptAttributes() }} defer></script>
+@include('partials.analytics.gtm-events')
 </body>
 </html>

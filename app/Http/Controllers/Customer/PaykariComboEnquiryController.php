@@ -87,6 +87,7 @@ class PaykariComboEnquiryController extends Controller
         $leadVendors = Product::whereIn('id', array_column($validated['items'], 'product_id'))->pluck('vendor_id', 'id')
             ->map(fn ($v) => $v ? (int) $v : null)->all();
         \App\Support\MetaPixel::leadForCombo($leadVendors, 'lead-combo-'.$enquiry->id);
+        \App\Support\Gtm::flash('contact_form_submit', ['form_type' => 'paykari_combo_enquiry']); // GTM: next page
         \App\Support\MetaCapi::leadForCombo($leadVendors, 'lead-combo-'.$enquiry->id, [
             'phone' => $validated['customer_phone'], 'name' => $validated['customer_name'], 'external_id' => $customer?->id,
         ]);

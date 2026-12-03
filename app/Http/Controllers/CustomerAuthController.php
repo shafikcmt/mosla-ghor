@@ -71,6 +71,7 @@ class CustomerAuthController extends Controller
         ])->save();
 
         Auth::login($user);
+        \App\Support\Gtm::flash('sign_up', ['method' => 'password']); // GTM: next page
 
         // Meta CompleteRegistration — only here, after the account really exists. Accounts that are
         // auto-created for guest checkout / enquiries are intentionally NOT counted as registrations.
@@ -146,6 +147,7 @@ class CustomerAuthController extends Controller
 
         Auth::login($user, true); // Always remember customers — reduces friction
         $request->session()->regenerate();
+        \App\Support\Gtm::flash('login', ['method' => 'password']); // GTM: next page
 
         return $this->postAuthRedirect($request);
     }
@@ -260,6 +262,7 @@ class CustomerAuthController extends Controller
         Auth::login($user, true);
         $request->session()->forget('otp_login');
         $request->session()->regenerate();
+        \App\Support\Gtm::flash('login', ['method' => 'otp']); // GTM: next page
 
         if ($redirect && str_starts_with($redirect, '/') && ! str_starts_with($redirect, '//')) {
             return redirect($redirect)->with('success', 'সফলভাবে লগইন হয়েছে।');

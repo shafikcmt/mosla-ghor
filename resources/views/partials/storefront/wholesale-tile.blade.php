@@ -4,7 +4,7 @@
     $wtUrl = $product->publicUrl('wholesale');
     $wtCat = $product->cat;
 @endphp
-<article class="hm-ws-tile" data-discovery-product="{{ $product->id }}" data-channel="wholesale">
+<article class="hm-ws-tile" data-discovery-product="{{ $product->id }}" data-ga-id="{{ $product->id }}" data-ga-name="{{ $product->display_name }}" data-ga-list="wholesale_featured" data-channel="wholesale">
     <div class="hm-ws-top">
         <span class="hm-ws-cat">{{ $wtCat ? ($wtCat->name_bn ?: $wtCat->name_en) : 'পাইকারি' }}</span>
         @unless($product->isInStock())<span class="hm-ws-out">স্টক শেষ</span>@endunless

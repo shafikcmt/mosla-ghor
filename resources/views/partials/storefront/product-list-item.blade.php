@@ -12,7 +12,7 @@
                 $visibleInMode = $listMode === 'wholesale' ? $product->show_in_wholesale : $product->show_in_retail;
                 $detailUrl = $product->publicUrl($wholesaleOnly ? 'wholesale' : 'retail');
             @endphp
-            <article data-list-product="{{ $product->id }}" style="{{ $visibleInMode ? '' : 'display:none;' }}" class="bg-white rounded-xl border border-green-50 shadow-sm hover:shadow-md transition-shadow flex overflow-hidden">
+            <article data-list-product="{{ $product->id }}" data-ga-id="{{ $product->id }}" data-ga-name="{{ $product->display_name }}" data-ga-list="{{ $listMode === 'wholesale' ? 'wholesale_products' : 'retail_products' }}" style="{{ $visibleInMode ? '' : 'display:none;' }}" class="bg-white rounded-xl border border-green-50 shadow-sm hover:shadow-md transition-shadow flex overflow-hidden">
 
                 {{-- Thumb --}}
                 <div class="ms-list-thumb w-28 sm:w-36 shrink-0 relative h-36 bg-gray-50">

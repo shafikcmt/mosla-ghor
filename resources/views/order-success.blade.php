@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+    @include('partials.analytics.gtm-head')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>অর্ডার সম্পন্ন — {{ $siteName }}</title>
@@ -33,6 +34,7 @@
     @include('partials.marketing.pixel-head')
 </head>
 <body class="min-h-screen flex flex-col">
+@include('partials.analytics.gtm-body')
 
 @php
     $methodLabels = [
@@ -306,5 +308,6 @@
 </footer>
 
 @include('partials.marketing.pixel-events')
+@include('partials.analytics.gtm-events')
 </body>
 </html>

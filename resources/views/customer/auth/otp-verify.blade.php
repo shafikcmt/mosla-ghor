@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+    @include('partials.analytics.gtm-head')
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OTP যাচাই — {{ $siteName }}</title>
@@ -9,6 +10,7 @@
     <style>body { font-family: 'Noto Sans Bengali', sans-serif; }</style>
 </head>
 <body class="bg-[#fef9ee] min-h-screen flex items-center justify-center p-4">
+@include('partials.analytics.gtm-body')
 
 <div class="w-full max-w-md">
 

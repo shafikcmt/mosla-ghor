@@ -49,6 +49,7 @@
 
     // Meta Pixel ViewContent → platform (per scope) + this product's vendor only.
     \App\Support\MetaPixel::viewContent($product, $lowestRetail, $lowestPack?->id);
+    \App\Support\Gtm::viewItem($product, $lowestPack); // GTM view_item (no price for wholesale-only)
 
     // Enquiry is public (guest allowed). Autofill from the logged-in customer profile.
     $isCustomer   = auth()->check() && auth()->user()->role === 'customer';

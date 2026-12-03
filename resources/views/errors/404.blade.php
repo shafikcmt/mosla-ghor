@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+    @include('partials.analytics.gtm-head', ['gtmPageType' => 'not_found'])
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>পেজ পাওয়া যায়নি — মসলামার্ট</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-gray-50 min-h-screen flex items-center justify-center p-4">
+@include('partials.analytics.gtm-body')
 <div class="w-full max-w-md text-center">
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
         <div class="text-6xl font-black text-gray-200 mb-2">404</div>

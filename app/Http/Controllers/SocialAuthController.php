@@ -73,12 +73,14 @@ class SocialAuthController extends Controller
             }
         }
 
+        $isNewAccount = false;
         if (! $user) {
             if (! AuthSettings::customerRegistrationEnabled()) {
                 return redirect()->to(AuthSettings::loginUrl($back))
                     ->with('error', 'বর্তমানে নতুন অ্যাকাউন্ট খোলা বন্ধ আছে।');
             }
 
+            $isNewAccount = true;
             $user = User::create([
                 'name'     => $social->getName() ?: ($social->getNickname() ?: 'Customer'),
                 'email'    => $email,
@@ -100,6 +102,7 @@ class SocialAuthController extends Controller
 
         Auth::login($user, true);
         $request->session()->regenerate();
+        \App\Support\Gtm::flash($isNewAccount ? 'sign_up' : 'login', ['method' => $provider]); // GTM: next page
 
         if (empty($user->phone)) {
             $request->session()->put(self::SESSION_REDIRECT, $back);

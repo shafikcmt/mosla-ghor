@@ -422,6 +422,7 @@ class OrderController extends Controller
 
         // One-time flag: the success page fires the Meta Purchase event only for this browser, once.
         $request->session()->put(\App\Support\MetaPixel::PURCHASE_KEY, $order->order_number);
+        \App\Support\Gtm::armPurchase($order); // GTM purchase: same one-time rule, own flag
         $request->session()->forget(\App\Support\MetaPixel::CHECKOUT_KEY); // next cart may fire InitiateCheckout again
         // Server-side copy (Conversions API), same event id — Meta de-duplicates the pair.
         \App\Support\MetaCapi::purchase($order, $validated['customer_email'] ?? null);
@@ -516,6 +517,8 @@ class OrderController extends Controller
             session()->forget(\App\Support\MetaPixel::PURCHASE_KEY);
             \App\Support\MetaPixel::purchase($order);
         }
+
+        \App\Support\Gtm::purchaseIfArmed($order); // GTM purchase — once, only in the placing browser
 
         $whatsappNumber = WebsiteSetting::get('whatsapp_number');
         $siteName       = WebsiteSetting::get('site_name', 'মসলা ঘর');

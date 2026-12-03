@@ -18,7 +18,7 @@
             @if(isset($previewMode))
                 @include('partials.storefront.product-preview')
             @else
-            <article data-card-product="{{ $product->id }}" style="{{ $visibleInMode ? '' : 'display:none;' }}" class="product-card bg-white rounded-2xl overflow-hidden shadow border border-green-50 flex flex-col hover:shadow-lg hover:-translate-y-1 transition-all">
+            <article data-card-product="{{ $product->id }}" data-ga-id="{{ $product->id }}" data-ga-name="{{ $product->display_name }}" data-ga-list="{{ $listMode === 'wholesale' ? 'wholesale_products' : 'retail_products' }}" style="{{ $visibleInMode ? '' : 'display:none;' }}" class="product-card bg-white rounded-2xl overflow-hidden shadow border border-green-50 flex flex-col hover:shadow-lg hover:-translate-y-1 transition-all">
 
                 {{-- Image slideshow / placeholder --}}
                 @php
