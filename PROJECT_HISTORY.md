@@ -1,0 +1,74 @@
+# MoslaMart — প্রজেক্ট হিস্টোরি (হ্যান্ডঅফ)
+
+লেখা হয়েছে: ২২ ডিসেম্বর ২০২৬। তখন `master` ছিল `75517f0` (৩ ডিসেম্বরের deploy সফল)।
+
+## এই ফাইল কী থেকে বানানো
+
+- git-এর পুরো commit ইতিহাস (`master`-এ ২৭২টি commit)
+- আগের ক্লাউড সেশনগুলোর **শেষ অংশের** মেসেজ ও রিপোর্ট
+
+এটা সারসংক্ষেপ, চ্যাটের হুবহু কপি নয়। পুরো চ্যাট পুরোনো অ্যাকাউন্টেই থাকবে। কোনো commit-এর বিস্তারিত দেখতে `git log` ও `git show <hash>` ব্যবহার করুন।
+
+## কাজের ধারাবাহিকতা
+
+### মে ২০২৬ — ভিত্তি
+পণ্যের গ্যালারি ও কম্বো, অ্যাডমিন অর্ডার, ম্যানুয়াল পেমেন্ট (screenshot যাচাই), জোনভিত্তিক ডেলিভারি চার্জ, বাংলাদেশের ঠিকানা cascading dropdown, FAQ/রিভিউ, অ্যাডমিন লগইন ও ড্যাশবোর্ড, কুরিয়ার, স্টক, ইনভয়েস, CRM, পণ্যের variant (খুচরা/পাইকারি দাম), মাল্টিভেন্ডর, কাস্টমার অ্যাকাউন্ট ও অর্ডার ট্র্যাকিং।
+
+### জুন – জুলাই
+Steadfast ও multi-courier driver, ভেন্ডর pickup point ও parcel, মোবাইল OTP লগইন, ভেন্ডর POS/স্টক, ক্যাটাগরি, পণ্যের SEO পেজ, পাইকারি enquiry → quote → order, guest checkout, খুচরা/পাইকারি মোড, PWA install, মোবাইল UI, SMTP সেটিং।
+
+### সেপ্টেম্বর
+- পাইকারি quote-এর পাবলিক ইনভয়েস ও বাংলা PDF, guest অ্যাকাউন্ট
+- প্রোডাক্ট এডিটর পুনর্গঠন (`PRODUCT_EDITOR_RECOVERY.md`), হোম পেজ redesign, hero slider
+- Docker, GitHub Actions auto-deploy (self-hosted runner), Cloudflare-এর পেছনে proxy trust
+- ছবির auto compression ও upload সমস্যার সমাধান, পণ্যভিত্তিক SEO, maintenance mode, guest checkout/enquiry/review toggle
+- Meta Pixel + Conversions API, সোশ্যাল automation-এর জন্য Bot API (`BOT_API.md`)
+
+### অক্টোবর
+- পাইকারি cover ছবি, প্রাইস বোর্ড, unit conversion, checkout থেকে উপজেলা বাধ্যতা তুলে দেওয়া
+- Google/Facebook লগইন, পাইকারি quick enquiry, অ্যাডমিন থেকে ফোন/WhatsApp অর্ডার ও voucher
+- **দোকানের খাতা** (inventory-only ভেন্ডরের stock ও ledger): আলাদা desktop layout, staff permission, voucher ছবি/PDF
+- Storefront SEO, sitemap/robots, privacy/terms/data-deletion পেজ, লোগো
+- Meta tracking শক্ত করা (`META_TRACKING.md`)
+- হোম পেজের কার্ড ডিজাইন, ছবি-শুধু hero banner
+
+### নভেম্বর
+- Custom weight (গ্রাম) অর্ডার যোগ করা হয়েছিল, পরে UI থেকে সরিয়ে অ্যাডমিনে পণ্যভিত্তিক pack size রাখা হয়
+- Meta catalog feed (`/feeds/meta.xml`), Tailwind CDN বাদ, gzip/cache
+- Pathao Merchant API driver
+- অর্ডার/voucher edit, refund/delivery/about পেজ
+- UTM source capture ও মার্কেটিং রিপোর্ট, cart-এ pack dropdown
+- হোমে ক্যাটাগরিভিত্তিক সেকশন, কম্বো বিল্ডার ফিল্টার, অ্যাডমিন sidebar পুরো বাংলা
+- Deploy চলার সময়ের "আপডেট হচ্ছে" পেজ (`errors/503.blade.php`, `public/updating.html`)
+
+### ডিসেম্বর
+- SEO: canonical host redirect, sitemap পরিষ্কার, পুরোনো slug-এর 301, noindex header, product JSON-LD
+- Google Tag Manager `GTM-KTWJ5BLD` ও GA4 dataLayer event (`GTM_TRACKING.md`)
+
+## বাকি ও যাচাই না হওয়া কাজ
+
+চ্যাটে শেষ যে অবস্থা জানা গেছে। এর পর মালিক নিজে কিছু করে থাকতে পারেন, তাই কাজ ধরার আগে জিজ্ঞেস করুন।
+
+| বিষয় | অবস্থা |
+|---|---|
+| GTM/GA4 | GTM-এ Google tag ও event tag বানানো, Preview-তে test order দিয়ে `purchase` যাচাই |
+| Pathao | আসল Pathao সার্ভারে পরীক্ষা হয়নি। লাইভে credential বসিয়ে Test Connection |
+| আপডেট পেজ | সার্ভারের `deploy-docker.sh`-এ `php artisan down` যোগ, অথবা nginx `error_page 502 503 504 /updating.html` |
+| Search Console | sitemap সাবমিট ও প্রধান পেজের indexing request |
+| Google Business Profile / Ads | সেটআপের মাঝপথে থেমেছিল |
+| Meta Business Suite | Away message চালু ও paykari/khochra auto-reply সাজানোর গাইড দেওয়া হয়েছে |
+| Meta catalog | Commerce Manager-এ feed যোগ (`META_TRACKING.md`-র launch checklist) |
+| Hero banner | Admin → Hero Slides → "শুধু ছবি" দিয়ে banner আপলোড (desktop 1920×600, mobile 1080×720) |
+| Server PHP/nginx | upload limit ও WebP (`SERVER_IMAGE_SETUP.md`), ঐচ্ছিক |
+| অ্যাডমিন সাইডবার | বাংলা করা হয়েছে, পেজের ভেতরের কিছু শিরোনাম ইংরেজি থাকতে পারে |
+
+## Branch
+
+- `master`: লাইভ, সব কাজ এখানে।
+- `claude/wizardly-feynman-6opwrh`: ২টি commit merge হয়নি (ফোন অর্ডার + stock-only ভেন্ডর)। পরে `master`-এ ফোন অর্ডার আলাদা করে বানানো হয়েছে।
+- `wip/meta-capi-codex`: ১টি WIP commit। পরে `master`-এর Meta CAPI কাজ এর জায়গা নিয়েছে।
+- বাকি পুরোনো branch-গুলোর সব commit `master`-এ আছে।
+
+## সম্পর্কিত আলাদা প্রজেক্ট
+
+[`shafikcmt/facebook-page-manager`](https://github.com/shafikcmt/facebook-page-manager): ফেসবুক পোস্ট ও Messenger auto-reply-র Node.js টুল। এই সাইটের `/api/bot/v1` API ব্যবহার করে (`BOT_API.md`)। এর কাজ ও হিস্টোরি সেই রিপোজিটরিতে, এই ফাইলে নয়।
