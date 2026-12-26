@@ -288,7 +288,7 @@ class ProductEditor
             'slug' => ['nullable', 'string', 'max:255', 'regex:~^[\pL\pN_-]+$~u', Rule::unique('products')->ignore($product?->id)],
             'category_id' => 'nullable|integer|exists:categories,id',
             'short_description' => 'nullable|string|max:500', 'description' => 'nullable|string|max:50000',
-            'stock' => 'required|integer|min:0|max:2147483647',
+            'stock' => 'required|numeric|decimal:0,3|min:0|max:999999999',
             'show_in_retail' => 'required|boolean', 'show_in_wholesale' => 'required|boolean', 'is_active' => 'required|boolean',
             'retail_price_1kg' => $retail ? 'required|numeric|min:0.01|max:99999999.99' : 'exclude',
             'main_image' => ['nullable', 'string', 'max:255', 'url:http,https'],

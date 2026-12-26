@@ -212,8 +212,7 @@ class PosOrderController extends Controller
                 }
 
                 // Deduct on-hand through the ledger (throws if a line is short).
-                $this->stock->deductForOrder($order, Auth::id());
-                $order->update(['stock_deducted_at' => now()]);
+                $this->stock->takeForOrder($order, Auth::id());
 
                 if ($customer && $due > 0) {
                     $customer->increment('due_balance', $due);

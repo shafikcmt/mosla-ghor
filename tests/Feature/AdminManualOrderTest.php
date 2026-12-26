@@ -163,7 +163,7 @@ class AdminManualOrderTest extends TestCase
         $this->assertSame(75, (int) $item->quantity_gram);
         $this->assertStringEndsWith('প্যাক', $item->unit);
         $this->assertEquals(round($pack->final_price * 3, 2), (float) $item->line_total);
-        // Stock sees the real weight (0.075 kg), not "3 kg". (Legacy whole-kg products round it.)
-        $this->assertEquals(0.075, app(\App\Services\StockService::class)->itemQuantity($item));
+        // Stock sees the real weight (0.075 kg), not "3 kg".
+        $this->assertEquals(0.075, app(\App\Services\StockService::class)->itemQuantity($item, $this->product));
     }
 }

@@ -113,8 +113,7 @@ class ManualOrderController extends Controller
                     $order->items()->create($line);
                 }
 
-                $this->stock->deductForOrder($order, Auth::id());
-                $order->update(['stock_deducted_at' => now()]);
+                $this->stock->takeForOrder($order, Auth::id());
 
                 Customer::where('id', $account['customer']->id)->update([
                     'last_full_address' => $order->full_address,
@@ -260,9 +259,11 @@ class ManualOrderController extends Controller
                 $oldGrand = (float) $order->grand_total;
                 $oldCust  = $order->customer_id;
 
-                // Put the old quantities back, then take the new ones.
-                if ($order->stock_deducted_at) {
-                    $this->stock->restoreForOrder($order, 'adjustment', Auth::id(), 'ভাউচার এডিট — আগের পরিমাণ ফেরত #'.$order->order_number);
+                // Put the old quantities back, then take the new ones. A cancelled or
+                // returned order holds no stock, so editing it must not take any.
+                $heldStock = $order->holdsStock();
+                if ($heldStock) {
+                    $this->stock->returnForOrder($order, 'adjustment', Auth::id(), 'ভাউচার এডিট — আগের পরিমাণ ফেরত #'.$order->order_number);
                 }
                 $order->items()->delete();
 
@@ -288,9 +289,9 @@ class ManualOrderController extends Controller
                 foreach ($lines as $line) {
                     $order->items()->create($line);
                 }
-                $order->load('items');
-                $this->stock->deductForOrder($order, Auth::id());
-                $order->update(['stock_deducted_at' => now()]);
+                if ($heldStock) {
+                    $this->stock->takeForOrder($order, Auth::id());
+                }
 
                 if ($oldCust && $oldCust !== $account['customer']->id) {
                     if ($prev = Customer::find($oldCust)) {

@@ -133,8 +133,8 @@
                     </td>
                     <td class="px-4 py-3">
                         @php
-                            $pColors = ['pending' => 'bg-yellow-100 text-yellow-700', 'verified' => 'bg-green-100 text-green-700', 'failed' => 'bg-red-100 text-red-700'];
-                            $pLabels = ['pending' => 'অপেক্ষায়', 'verified' => 'যাচাই হয়েছে', 'failed' => 'ব্যর্থ'];
+                            $pColors = ['pending' => 'bg-yellow-100 text-yellow-700', 'verified' => 'bg-green-100 text-green-700', 'failed' => 'bg-red-100 text-red-700', 'paid' => 'bg-green-100 text-green-700', 'partial' => 'bg-amber-100 text-amber-700'];
+                            $pLabels = ['pending' => 'অপেক্ষায়', 'verified' => 'যাচাই হয়েছে', 'failed' => 'ব্যর্থ', 'paid' => 'পরিশোধিত', 'partial' => 'আংশিক'];
                         @endphp
                         <span class="px-2 py-0.5 rounded text-xs font-medium {{ $pColors[$order->payment_status] ?? 'bg-gray-100 text-gray-600' }}">
                             {{ $pLabels[$order->payment_status] ?? $order->payment_status }}

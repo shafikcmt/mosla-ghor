@@ -87,6 +87,13 @@ class WholesaleQuoteController extends Controller
                 'line_total'   => $quote->subtotal,
             ]);
 
+            // Reserve the stock. When it is short the order still goes through untouched;
+            // the admin is asked to fix the stock when sending it to the courier.
+            try {
+                app(\App\Services\StockService::class)->takeForOrder($order, Auth::id());
+            } catch (\App\Services\InsufficientStockException) {
+            }
+
             $quote->update(['status' => 'converted_to_order', 'order_id' => $order->id]);
             $enquiry->update(['status' => 'accepted']);
 

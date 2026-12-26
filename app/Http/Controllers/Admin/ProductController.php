@@ -104,7 +104,7 @@ class ProductController extends Controller
 
         $validator = Validator::make($request->all(), [
             'retail_price_1kg'    => $hasVariants ? 'prohibited' : 'sometimes|nullable|numeric|min:0.01|max:99999999.99',
-            'stock'               => $unitManaged ? 'prohibited' : 'sometimes|required|integer|min:0|max:2147483647',
+            'stock'               => $unitManaged ? 'prohibited' : 'sometimes|required|numeric|decimal:0,3|min:0|max:999999999',
             'low_stock_threshold' => 'sometimes|nullable|numeric|min:0|max:999999999.999',
             'sort_order'          => 'sometimes|nullable|integer|min:0|max:999999',
             'is_active'           => 'sometimes|boolean',
@@ -117,7 +117,8 @@ class ProductController extends Controller
             'retail_price_1kg.max'        => 'খুচরা দাম অনেক বেশি।',
             'stock.prohibited'            => 'এই পণ্যের স্টক স্টক ব্যবস্থাপনা পেজ থেকে বদলান।',
             'stock.required'              => 'স্টক দিন।',
-            'stock.integer'               => 'স্টক পূর্ণ সংখ্যা হতে হবে।',
+            'stock.numeric'               => 'স্টক একটি সংখ্যা হতে হবে।',
+            'stock.decimal'               => 'স্টকে দশমিকের পরে সর্বোচ্চ ৩ ঘর দিন।',
             'stock.min'                   => 'স্টক ০ বা তার বেশি হতে হবে।',
             'stock.max'                   => 'স্টক অনেক বেশি।',
             'low_stock_threshold.numeric' => 'কম স্টকের সীমা একটি সংখ্যা হতে হবে।',
@@ -204,7 +205,7 @@ class ProductController extends Controller
         return [
             'id'                  => $product->id,
             'retail_price_1kg'    => (float) $product->retail_price_1kg,
-            'stock'               => (int) $product->stock,
+            'stock'               => (float) $product->stock,
             'low_stock_threshold' => (float) $product->low_stock_threshold,
             'sort_order'          => (int) $product->sort_order,
             'is_active'           => (bool) $product->is_active,

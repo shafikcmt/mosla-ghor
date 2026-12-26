@@ -44,6 +44,12 @@ Steadfast ও multi-courier driver, ভেন্ডর pickup point ও parcel, 
 ### ডিসেম্বর
 - SEO: canonical host redirect, sitemap পরিষ্কার, পুরোনো slug-এর 301, noindex header, product JSON-LD
 - Google Tag Manager `GTM-KTWJ5BLD` ও GA4 dataLayer event (`GTM_TRACKING.md`)
+- **স্টক ও টাকার হিসাব ঠিক করা** (branch `claude/vigilant-babbage-rgc6mn`, নতুন migration আছে):
+  - `products.stock` এখন কেজিতে, গ্রাম পর্যন্ত (আগে পূর্ণ কেজি)। ওয়েব, ফোন, POS ও পাইকারি quote-এর অর্ডার আসল ওজনে স্টক কাটে।
+  - অর্ডারের স্টক কাটা ও ফেরত শুধু `StockService::takeForOrder()` / `returnForOrder()` দিয়ে করবেন। একই অর্ডারে দুবার ডাকলেও দুবার কাটে না। ফেরত হয় লেজারে যতটা কাটা আছে ততটাই। লেজার ছাড়া পুরোনো ওয়েব অর্ডার আগের নিয়মে পূর্ণ কেজি ফেরত দেয়।
+  - কাস্টমারের বাতিল ও Trash-এ স্টক ফেরত আসে (মাল বেরিয়ে গেলে নয়)। বাতিল অর্ডার আবার চালু বা Trash থেকে Restore করলে স্টক আবার কাটে।
+  - Quote confirm-এ স্টক কম থাকলে অর্ডার আটকায় না; কুরিয়ারে পাঠানোর সময় অ্যাডমিনকে স্টক ঠিক করতে বলে।
+  - মোট টাকা `Order::refreshTotals()` (ছাড়সহ), কুরিয়ারের COD `Order::codAmount()` (অগ্রিম বাদে)।
 
 ## বাকি ও যাচাই না হওয়া কাজ
 

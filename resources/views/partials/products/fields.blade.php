@@ -26,7 +26,7 @@
         <fieldset data-channel-section="retail" @if(!$retail) hidden disabled @endif>
             <label>১ কেজির ভিত্তিমূল্য (৳) <span class="pe-required">*</span><input type="number" name="retail_price_1kg" value="{{ old('retail_price_1kg', $product?->retail_price_1kg) }}" step="0.01" min="0.01" max="99999999.99" required><small>এটি থেকে বিদ্যমান নিয়মে খুচরা প্যাকের দাম হিসাব হবে।</small></label>
         </fieldset>
-        <label>খুচরা স্টক (পূর্ণ কেজি) <span class="pe-required">*</span><input type="number" name="stock" value="{{ old('stock', $product?->stock ?? 0) }}" min="0" step="1" max="2147483647" required><small>বর্তমান কেজিভিত্তিক স্টক পদ্ধতি অপরিবর্তিত।</small></label>
+        <label>খুচরা স্টক (কেজি) <span class="pe-required">*</span><input type="number" name="stock" value="{{ old('stock', $product?->stock ?? 0) }}" min="0" step="0.001" max="999999999" required><small>গ্রামও লেখা যায় — ২৫০ গ্রাম = 0.25</small></label>
     </div>
     @if($editorRole === 'vendor' || $product?->vendor_id)
     <details class="pe-details"><summary>অতিরিক্ত ইনভেন্টরি তথ্য</summary>

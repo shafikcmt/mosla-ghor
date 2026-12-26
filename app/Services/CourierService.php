@@ -28,7 +28,6 @@ class CourierService
         if (! $order->full_address)         $warnings[] = 'সম্পূর্ণ ঠিকানা নেই।';
         if (! $order->selected_courier_id)  $warnings[] = 'কুরিয়ার নির্বাচিত নেই।';
         if ($order->items->isEmpty())       $warnings[] = 'অর্ডারে কোনো পণ্য নেই।';
-        if (! $order->stock_deducted_at)    $warnings[] = 'স্টক এখনো কাটা হয়নি।';
 
         return $warnings;
     }
@@ -195,8 +194,8 @@ class CourierService
         ]));
 
         $cod = 0.0;
-        if ($order->payment_method === 'cash_on_delivery' && $order->vendorOrders()->count() <= 1) {
-            $cod = (float) $order->grand_total;
+        if ($order->vendorOrders()->count() <= 1) {
+            $cod = $order->codAmount();
         }
 
         return [
@@ -227,9 +226,7 @@ class CourierService
             'recipient_name'    => $order->customer_name,
             'recipient_phone'   => $order->mobile_number,
             'recipient_address' => $address,
-            'cod_amount'        => $order->payment_method === 'cash_on_delivery'
-                ? (float) $order->grand_total
-                : 0,
+            'cod_amount'        => $order->codAmount(),
             'note'              => $order->order_note ?? '',
         ];
     }

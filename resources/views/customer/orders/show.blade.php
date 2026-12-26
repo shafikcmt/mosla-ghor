@@ -181,8 +181,8 @@ $sellTypeLabels = ['retail'=>'রিটেইল','wholesale'=>'হোলসে�
             <h2 class="font-semibold text-gray-800 mb-3">পেমেন্ট</h2>
             @php
             $pLabels = ['cash_on_delivery'=>'ক্যাশ অন ডেলিভারি','bkash'=>'বিকাশ','nagad'=>'নগদ','rocket'=>'রকেট'];
-            $psColors = ['pending'=>'bg-yellow-100 text-yellow-700','verified'=>'bg-green-100 text-green-700','failed'=>'bg-red-100 text-red-700'];
-            $psLabels = ['pending'=>'অপেক্ষায়','verified'=>'যাচাই হয়েছে','failed'=>'ব্যর্থ'];
+            $psColors = ['pending'=>'bg-yellow-100 text-yellow-700','verified'=>'bg-green-100 text-green-700','failed'=>'bg-red-100 text-red-700','paid'=>'bg-green-100 text-green-700','partial'=>'bg-amber-100 text-amber-700'];
+            $psLabels = ['pending'=>'অপেক্ষায়','verified'=>'যাচাই হয়েছে','failed'=>'ব্যর্থ','paid'=>'পরিশোধিত','partial'=>'আংশিক'];
             @endphp
             <dl class="space-y-2 text-sm">
                 <div><dt class="text-xs text-gray-500">পদ্ধতি</dt><dd>{{ $pLabels[$order->payment_method] ?? $order->payment_method }}</dd></div>

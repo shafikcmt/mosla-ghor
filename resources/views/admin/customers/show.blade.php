@@ -161,8 +161,8 @@
                     <tbody class="divide-y divide-gray-100">
                         @forelse($recentOrders as $order)
                         @php
-                            $pColors = ['pending' => 'bg-yellow-100 text-yellow-700', 'verified' => 'bg-green-100 text-green-700', 'failed' => 'bg-red-100 text-red-700'];
-                            $pLabels = ['pending' => 'অপেক্ষায়', 'verified' => 'যাচাই', 'failed' => 'ব্যর্থ'];
+                            $pColors = ['pending' => 'bg-yellow-100 text-yellow-700', 'verified' => 'bg-green-100 text-green-700', 'failed' => 'bg-red-100 text-red-700', 'paid' => 'bg-green-100 text-green-700', 'partial' => 'bg-amber-100 text-amber-700'];
+                            $pLabels = ['pending' => 'অপেক্ষায়', 'verified' => 'যাচাই', 'failed' => 'ব্যর্থ', 'paid' => 'পরিশোধিত', 'partial' => 'আংশিক'];
                             $oColors = ['pending' => 'bg-yellow-100 text-yellow-700', 'confirmed' => 'bg-blue-100 text-blue-700', 'processing' => 'bg-indigo-100 text-indigo-700', 'shipped' => 'bg-cyan-100 text-cyan-700', 'delivered' => 'bg-green-100 text-green-700', 'cancelled' => 'bg-red-100 text-red-700'];
                             $oLabels = ['pending' => 'অপেক্ষায়', 'confirmed' => 'নিশ্চিত', 'processing' => 'প্রসেসিং', 'shipped' => 'শিপড', 'delivered' => 'ডেলিভারড', 'cancelled' => 'বাতিল'];
                         @endphp

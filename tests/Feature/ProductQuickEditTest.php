@@ -81,7 +81,7 @@ class ProductQuickEditTest extends TestCase
         ])->assertOk()->assertJsonPath('stats.active', 0);
 
         $product->refresh();
-        $this->assertSame(0, $product->stock);
+        $this->assertEquals(0, $product->stock);
         $this->assertEquals(2.5, (float) $product->low_stock_threshold);
         $this->assertSame(7, $product->sort_order);
         $this->assertFalse($product->is_active);
@@ -153,6 +153,6 @@ class ProductQuickEditTest extends TestCase
 
         auth()->logout();
         $this->patchJson(route('admin.products.quick-update', $product), ['stock' => 1])->assertUnauthorized();
-        $this->assertSame(10, $product->fresh()->stock);
+        $this->assertEquals(10, $product->fresh()->stock);
     }
 }

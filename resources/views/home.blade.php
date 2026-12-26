@@ -31,7 +31,7 @@ $productsForJs = $products->map(function ($p) {
         'gallery_images'    => collect($p->gallery_images ?? [])->map(fn($img) => \App\Support\ProductMedia::url($img))->values()->all(),
         'video_url'         => $p->video_url,
         'video_path'        => ($p->video_path ?? null) ? asset($p->video_path) : null,
-        'stock'             => (int) $p->stock,
+        'stock'             => $p->onHand(),
         'show_in_retail'    => (bool) $p->show_in_retail,
         'show_in_wholesale' => (bool) $p->show_in_wholesale,
         'retail_prices'     => $directPrices->where('sell_type', 'retail')->map($mapPrice)->values()->all(),

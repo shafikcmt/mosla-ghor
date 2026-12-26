@@ -79,12 +79,15 @@ class CustomerAccountController extends CustomerBaseController
             'reason.required' => 'বাতিলের কারণ লিখুন।',
         ]);
 
-        $order->update([
-            'order_status'        => 'cancelled',
-            'cancellation_reason' => $request->reason,
-            'cancelled_by'        => 'customer',
-            'cancelled_at'        => now(),
-        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $order) {
+            $order->update([
+                'order_status'        => 'cancelled',
+                'cancellation_reason' => $request->reason,
+                'cancelled_by'        => 'customer',
+                'cancelled_at'        => now(),
+            ]);
+            app(\App\Services\StockService::class)->returnForOrder($order, 'cancel', Auth::id());
+        });
 
         return redirect()->route('customer.orders.show', $id)
             ->with('success', 'অর্ডারটি বাতিল করা হয়েছে।');

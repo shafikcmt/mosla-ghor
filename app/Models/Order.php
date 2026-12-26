@@ -219,6 +219,44 @@ class Order extends Model
         return true;
     }
 
+    // ── Stock & money ────────────────────────────────────────────────────────
+
+    /** Stock was taken for this order and not given back yet. */
+    public function holdsStock(): bool
+    {
+        return $this->stock_deducted_at !== null && $this->stock_restored_at === null;
+    }
+
+    /** Goods have left the shop, so trashing the order must not put them back on the shelf. */
+    public function goodsAreOut(): bool
+    {
+        return $this->sent_to_courier_at !== null
+            || in_array($this->order_status, ['shipped', 'delivered', 'completed'], true);
+    }
+
+    /** Recompute the total (discounts included), and what is still due on orders that track it. */
+    public function refreshTotals(): void
+    {
+        $this->grand_total = max(0, round((float) $this->subtotal + (float) $this->packaging_cost + (float) $this->delivery_charge
+            - (float) $this->payment_discount - (float) $this->discount_amount, 2));
+
+        if (in_array($this->order_source, ['admin_manual_order', 'vendor_created_order'], true)) {
+            $paid = (float) $this->paid_amount;
+            $this->due_amount = max(0, round((float) $this->grand_total - $paid, 2));
+            if (in_array($this->payment_status, ['pending', 'partial', 'paid'], true)) {
+                $this->payment_status = (float) $this->due_amount <= 0 ? 'paid' : ($paid > 0 ? 'partial' : 'pending');
+            }
+        }
+    }
+
+    /** Cash the courier must collect: the total minus any advance already paid. */
+    public function codAmount(): float
+    {
+        return $this->payment_method === 'cash_on_delivery'
+            ? max(0.0, round((float) $this->grand_total - (float) $this->paid_amount, 2))
+            : 0.0;
+    }
+
     // ── Soft delete / trash ──────────────────────────────────────────────────
 
     public function deletedBy(): BelongsTo
@@ -232,7 +270,7 @@ class Order extends Model
      */
     public function isDeleteProtected(): bool
     {
-        return $this->payment_status === 'verified'
+        return in_array($this->payment_status, ['verified', 'paid'], true)
             || in_array($this->order_status, ['delivered', 'completed'], true);
     }
 }

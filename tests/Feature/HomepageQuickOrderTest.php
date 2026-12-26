@@ -67,7 +67,7 @@ class HomepageQuickOrderTest extends TestCase
                 $this->assertEquals($subtotal + 70, $order->grand_total);
                 $this->assertSame('cash_on_delivery', $order->payment_method);
                 $this->assertSame($combo ? 'fixed_combo' : 'single_product', $order->order_type);
-                $this->assertEquals($stockBefore - ceil(($combo ? 1000 : $this->price->quantity_gram) / 1000), $this->price->product->fresh()->stock);
+                $this->assertEqualsWithDelta($stockBefore - ($combo ? 1000 : $this->price->quantity_gram) / 1000, $this->price->product->fresh()->stock, 0.0001);
                 $this->get(route('order.success', $order->order_number))->assertOk()->assertSee('House 12');
                 $html = view('invoice.pdf', ['order' => $order, 'siteName' => 'MoslaMart', 'vendor' => null])->render();
                 $this->assertStringContainsString('Division › District</div>', $html);

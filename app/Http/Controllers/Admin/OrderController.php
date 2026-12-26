@@ -6,15 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Courier;
 use App\Models\DeliveryZone;
 use App\Models\Order;
-use App\Models\Product;
 use App\Models\WebsiteSetting;
 use App\Services\CourierService;
+use App\Services\InsufficientStockException;
+use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
+    public function __construct(private StockService $stock)
+    {
+    }
+
     public function index(Request $request)
     {
         $status = $request->query('status', 'all');
@@ -23,7 +29,7 @@ class OrderController extends Controller
 
         $orders = Order::with('selectedCourier')
             ->when($status === 'pending',   fn ($q) => $q->where('order_status', 'pending'))
-            ->when($status === 'paid',      fn ($q) => $q->where('payment_status', 'verified'))
+            ->when($status === 'paid',      fn ($q) => $q->whereIn('payment_status', ['verified', 'paid']))
             ->when($status === 'delivered', fn ($q) => $q->where('order_status', 'delivered'))
             ->when($status === 'cancelled', fn ($q) => $q->where('order_status', 'cancelled'))
             ->when($search !== '', function ($q) use ($search) {
@@ -77,21 +83,29 @@ class OrderController extends Controller
     public function updateStatus(Request $request, Order $order)
     {
         $request->validate([
-            'payment_status' => 'required|in:pending,verified,failed',
+            // paid / partial are set by phone & POS orders; saving the form must be able to keep them.
+            'payment_status' => ['required', Rule::in(array_unique(['pending', 'verified', 'failed', $order->payment_status]))],
             'order_status'   => 'required|in:pending,confirmed,processing,shipped,delivered,cancelled',
         ]);
 
-        $needsStockRestore = $request->order_status === 'cancelled'
-            && $order->stock_deducted_at
-            && ! $order->stock_restored_at;
+        // Re-opening a cancelled order takes its stock again (a returned parcel stays returned).
+        $reopened = $order->order_status === 'cancelled' && $request->order_status !== 'cancelled'
+            && $order->stock_restored_at && $order->courier_status !== 'returned';
 
-        $order->update([
-            'payment_status' => $request->payment_status,
-            'order_status'   => $request->order_status,
-        ]);
-
-        if ($needsStockRestore) {
-            $this->deductedStockRestore($order);
+        try {
+            DB::transaction(function () use ($request, $order, $reopened) {
+                $order->update([
+                    'payment_status' => $request->payment_status,
+                    'order_status'   => $request->order_status,
+                ]);
+                if ($request->order_status === 'cancelled') {
+                    $this->stock->returnForOrder($order, 'cancel', Auth::id());
+                } elseif ($reopened) {
+                    $this->stock->takeForOrder($order, Auth::id());
+                }
+            });
+        } catch (InsufficientStockException $e) {
+            return redirect()->route('admin.orders.show', $order)->with('error', $e->getMessage());
         }
 
         return redirect()->route('admin.orders.show', $order)
@@ -128,7 +142,7 @@ class OrderController extends Controller
         if (isset($data['delivery_charge']) && $data['delivery_charge'] !== null && $data['delivery_charge'] !== '') {
             $order->delivery_charge            = $data['delivery_charge'];
             $order->delivery_charge_overridden = true;
-            $order->grand_total                = $order->subtotal + $order->packaging_cost + (float) $data['delivery_charge'];
+            $order->refreshTotals();
         }
 
         // Manual courier-cost override (blank field = keep auto/calculated).
@@ -157,7 +171,7 @@ class OrderController extends Controller
                 $order->delivery_rate_id = $suggestion['delivery_rate_id'];
                 $order->delivery_charge  = $suggestion['customer_delivery_charge'];
                 $order->cod_charge       = $suggestion['cod_charge'];
-                $order->grand_total      = $order->subtotal + $order->packaging_cost + (float) $order->delivery_charge;
+                $order->refreshTotals();
             }
 
             if (! $order->courier_cost_overridden) {
@@ -165,10 +179,22 @@ class OrderController extends Controller
             }
         }
 
-        $order->save();
+        $this->saveWithDue($order);
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'কুরিয়ার তথ্য আপডেট হয়েছে।');
+    }
+
+    /** Save, moving a changed due on to the vendor's customer balance as well. */
+    private function saveWithDue(Order $order): void
+    {
+        $change = round((float) $order->due_amount - (float) $order->getOriginal('due_amount'), 2);
+        DB::transaction(function () use ($order, $change) {
+            $order->save();
+            if ($change != 0 && $order->vendorCustomer) {
+                $order->vendorCustomer->update(['due_balance' => max(0, (float) $order->vendorCustomer->due_balance + $change)]);
+            }
+        });
     }
 
     /**
@@ -193,8 +219,8 @@ class OrderController extends Controller
         $order->delivery_charge      = $suggestion['customer_delivery_charge'];
         $order->cod_charge           = $suggestion['cod_charge'];
         $order->courier_cost         = $suggestion['courier_cost'];
-        $order->grand_total          = $order->subtotal + $order->packaging_cost + (float) $order->delivery_charge;
-        $order->save();
+        $order->refreshTotals();
+        $this->saveWithDue($order);
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'ডেলিভারি চার্জ ও কুরিয়ার খরচ অটো হিসাব করা হয়েছে।');
@@ -208,6 +234,16 @@ class OrderController extends Controller
         if (! empty($warnings)) {
             return redirect()->route('admin.orders.show', $order)
                 ->with('error', 'কুরিয়ারে পাঠানো যায়নি: ' . implode(' ', $warnings));
+        }
+
+        // Quote and re-order orders may not have their stock taken yet: take it now.
+        if (! $order->stock_deducted_at) {
+            try {
+                $this->stock->takeForOrder($order, Auth::id());
+            } catch (InsufficientStockException $e) {
+                return redirect()->route('admin.orders.show', $order)
+                    ->with('error', 'কুরিয়ারে পাঠানো যায়নি: ' . $e->getMessage() . ' পণ্যের স্টক ঠিক করে আবার পাঠান।');
+            }
         }
 
         $result = app(CourierService::class)->send(
@@ -240,9 +276,7 @@ class OrderController extends Controller
         ]);
 
         // Auto-restore stock when an order is returned
-        if ($order->stock_deducted_at && ! $order->stock_restored_at) {
-            $this->deductedStockRestore($order);
-        }
+        $this->stock->returnForOrder($order, 'return', Auth::id());
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'অর্ডার ফেরত চিহ্নিত হয়েছে। স্টক পুনরুদ্ধার হয়েছে।');
@@ -260,28 +294,20 @@ class OrderController extends Controller
                 ->with('error', 'স্টক ইতোমধ্যেই পুনরুদ্ধার হয়েছে।');
         }
 
-        $this->deductedStockRestore($order);
+        $this->stock->returnForOrder($order, 'cancel', Auth::id(), 'স্টক পুনরুদ্ধার #' . $order->order_number);
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'স্টক সফলভাবে পুনরুদ্ধার হয়েছে।');
     }
 
-    private function deductedStockRestore(Order $order): void
+    /** Trash an order; stock goes back unless the goods already left. */
+    private function moveToTrash(Order $order, ?string $reason): void
     {
-        $order->loadMissing('items');
-
-        $neededByProduct = [];
-        foreach ($order->items as $item) {
-            $pid = $item->product_id;
-            $neededByProduct[$pid] = ($neededByProduct[$pid] ?? 0) + $item->quantity_gram;
+        $order->forceFill(['deleted_by' => Auth::id(), 'delete_reason' => $reason])->save();
+        if (! $order->goodsAreOut()) {
+            $this->stock->returnForOrder($order, 'cancel', Auth::id(), 'Trash #' . $order->order_number);
         }
-
-        foreach ($neededByProduct as $productId => $totalGram) {
-            Product::where('id', $productId)
-                ->increment('stock', (int) ceil($totalGram / 1000));
-        }
-
-        $order->update(['stock_restored_at' => now()]);
+        $order->delete();
     }
 
     // ── Soft delete / trash management ───────────────────────────────────────
@@ -295,12 +321,7 @@ class OrderController extends Controller
             'delete_reason' => 'nullable|string|max:500',
         ]);
 
-        $order->forceFill([
-            'deleted_by'    => Auth::id(),
-            'delete_reason' => $data['delete_reason'] ?? null,
-        ])->save();
-
-        $order->delete();
+        DB::transaction(fn () => $this->moveToTrash($order, $data['delete_reason'] ?? null));
 
         return redirect()->route('admin.orders.index')
             ->with('success', 'অর্ডার সফলভাবে Trash এ পাঠানো হয়েছে।');
@@ -319,11 +340,7 @@ class OrderController extends Controller
 
         DB::transaction(function () use ($data) {
             Order::whereIn('id', $data['ids'])->get()->each(function (Order $order) use ($data) {
-                $order->forceFill([
-                    'deleted_by'    => Auth::id(),
-                    'delete_reason' => $data['delete_reason'] ?? null,
-                ])->save();
-                $order->delete();
+                $this->moveToTrash($order, $data['delete_reason'] ?? null);
             });
         });
 
@@ -363,11 +380,19 @@ class OrderController extends Controller
     {
         $order = Order::onlyTrashed()->findOrFail($id);
 
-        $order->restore();
-        $order->forceFill([
-            'deleted_by'    => null,
-            'delete_reason' => null,
-        ])->save();
+        try {
+            DB::transaction(function () use ($order) {
+                $order->restore();
+                $order->forceFill(['deleted_by' => null, 'delete_reason' => null])->save();
+                // An open order needs the stock that trashing it gave back.
+                if ($order->stock_restored_at && $order->order_status !== 'cancelled'
+                    && $order->courier_status !== 'returned' && ! $order->goodsAreOut()) {
+                    $this->stock->takeForOrder($order, Auth::id());
+                }
+            });
+        } catch (InsufficientStockException $e) {
+            return redirect()->route('admin.orders.trash')->with('error', 'Restore করা যায়নি: ' . $e->getMessage());
+        }
 
         return redirect()->route('admin.orders.trash')
             ->with('success', 'অর্ডার সফলভাবে Restore হয়েছে।');
@@ -392,6 +417,10 @@ class OrderController extends Controller
         }
 
         DB::transaction(function () use ($order) {
+            // Orders trashed before trashing gave stock back.
+            if (! $order->goodsAreOut()) {
+                $this->stock->returnForOrder($order, 'cancel', Auth::id());
+            }
             $order->items()->delete();
             $order->forceDelete();
         });

@@ -158,7 +158,7 @@ class CheckoutService
     {
         foreach ($neededByProduct as $productId => $neededGram) {
             $product = Product::find($productId);
-            if (! $product || $product->stock * 1000 < $neededGram) {
+            if (! $product || ! $product->hasStockForGrams($neededGram)) {
                 $name = $product?->name_bn ?? 'পণ্যটি';
                 throw new CheckoutException('দুঃখিত, ' . $name . '-এর পর্যাপ্ত স্টক নেই। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।');
             }

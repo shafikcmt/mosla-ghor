@@ -275,7 +275,7 @@ class OrderController extends Controller
         // Pre-check stock (fast-fail before acquiring locks)
         foreach ($neededByProduct as $productId => $neededGram) {
             $product = Product::find($productId);
-            if (! $product || $product->stock * 1000 < $neededGram) {
+            if (! $product || ! $product->hasStockForGrams($neededGram)) {
                 $name = $product?->name_bn ?? 'পণ্যটি';
                 return response()->json([
                     'message' => 'দুঃখিত, ' . $name . '-এর পর্যাপ্ত স্টক নেই। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।',
@@ -301,7 +301,7 @@ class OrderController extends Controller
                 // Re-validate stock with row-level locks to prevent race conditions
                 foreach ($neededByProduct as $productId => $neededGram) {
                     $product = Product::lockForUpdate()->find($productId);
-                    if (! $product || $product->stock * 1000 < $neededGram) {
+                    if (! $product || ! $product->hasStockForGrams($neededGram)) {
                         $name = $product?->name_bn ?? 'পণ্যটি';
                         throw new \RuntimeException($name . '-এর পর্যাপ্ত স্টক নেই। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।');
                     }
@@ -352,13 +352,8 @@ class OrderController extends Controller
                     $order->items()->create($item);
                 }
 
-                // Deduct stock (ceil to whole kg)
-                foreach ($neededByProduct as $productId => $neededGram) {
-                    Product::where('id', $productId)
-                        ->decrement('stock', (int) ceil($neededGram / 1000));
-                }
-
-                $order->update(['stock_deducted_at' => now()]);
+                // Deduct the exact weight through the stock ledger.
+                app(\App\Services\StockService::class)->takeForOrder($order, Auth::id());
 
                 return $order;
             });

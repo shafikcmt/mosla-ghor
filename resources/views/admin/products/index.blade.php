@@ -132,7 +132,7 @@
                 </td>
                 <td class="px-4 py-3 text-gray-700" data-cell="stock">
                     {{ $product->stock }}
-                    @if($product->stock === 0)
+                    @if($product->stock <= 0)
                         <span class="text-xs text-red-500 ml-1">(শেষ)</span>
                     @endif
                 </td>
@@ -215,7 +215,7 @@
             <p class="qe-error qe-wide" data-error="retail_price_1kg" hidden></p>
 
             <label class="qe-field" data-qe-group="stock">স্টক (কেজি)
-                <input type="number" name="stock" step="1" min="0" max="2147483647" inputmode="numeric">
+                <input type="number" name="stock" step="0.001" min="0" max="999999999" inputmode="decimal">
                 <span class="qe-error" data-error="stock" hidden></span>
             </label>
             <p class="qe-note" data-qe-group="unit-note">এই পণ্যের স্টক স্টক ব্যবস্থাপনা পেজ থেকে বদলান।</p>

@@ -36,7 +36,7 @@
 
 @php
     $methodLabels = ['cash_on_delivery' => 'ক্যাশ অন ডেলিভারি', 'bkash' => 'বিকাশ', 'rocket' => 'রকেট', 'nagad' => 'নগদ'];
-    $paymentStatusLabels = ['pending' => 'পেমেন্ট অপেক্ষায়', 'verified' => 'পেমেন্ট যাচাই হয়েছে', 'failed' => 'পেমেন্ট ব্যর্থ'];
+    $paymentStatusLabels = ['pending' => 'পেমেন্ট অপেক্ষায়', 'verified' => 'পেমেন্ট যাচাই হয়েছে', 'failed' => 'পেমেন্ট ব্যর্থ', 'paid' => 'পরিশোধিত', 'partial' => 'আংশিক পরিশোধিত'];
     $orderStatusLabels   = ['pending' => 'অপেক্ষায়', 'confirmed' => 'নিশ্চিত', 'processing' => 'প্রসেসিং', 'shipped' => 'শিপড', 'delivered' => 'ডেলিভারড', 'cancelled' => 'বাতিল'];
     $courierStatusLabels = [
         'pending' => 'অপেক্ষায়', 'processing' => 'প্রসেসিং', 'ready_for_courier' => 'কুরিয়ার প্রস্তুত',
@@ -165,6 +165,11 @@
             <div class="flex justify-between text-gray-600">
                 <span>ডেলিভারি চার্জ</span><span>৳ {{ number_format($order->delivery_charge, 0) }}</span>
             </div>
+            @if($order->payment_discount + $order->discount_amount > 0)
+            <div class="flex justify-between text-gray-600">
+                <span>ছাড়</span><span>− ৳ {{ number_format($order->payment_discount + $order->discount_amount, 0) }}</span>
+            </div>
+            @endif
             @if($order->cod_charge)
             <div class="flex justify-between text-gray-600">
                 <span>COD চার্জ</span><span>৳ {{ number_format($order->cod_charge, 0) }}</span>
@@ -173,6 +178,11 @@
             <div class="flex justify-between font-bold text-gray-900 border-t border-gray-800 pt-2 text-base">
                 <span>সর্বমোট</span><span>৳ {{ number_format($order->grand_total, 0) }}</span>
             </div>
+            @if($order->due_amount > 0 && $order->paid_amount > 0)
+            <div class="flex justify-between text-gray-600">
+                <span>অগ্রিম / বাকি</span><span>৳ {{ number_format($order->paid_amount, 0) }} / ৳ {{ number_format($order->due_amount, 0) }}</span>
+            </div>
+            @endif
         </div>
     </div>
 

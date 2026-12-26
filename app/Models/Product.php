@@ -80,7 +80,7 @@ class Product extends Model
         'wholesale_price_1kg'       => 'decimal:2',
         'purchase_price'            => 'decimal:2',
         'selling_price'             => 'decimal:2',
-        'stock'                     => 'integer',
+        'stock'                     => 'float',
         'stock_qty'                 => 'decimal:3',
         'low_stock_threshold'       => 'decimal:3',
         'sort_order'                => 'integer',
@@ -385,6 +385,7 @@ class Product extends Model
     {
         if ($unit === 'kg') { return 1.0; }
         if ($unit === 'gram') { return 0.001; }
+        if ($unit === 'ton') { return 1000.0; }
         if ($depth > 4) { return null; }
         foreach ($this->unitConversionRows() as $row) {
             if ($row['unit'] === $unit && ($base = $this->unitInKg($row['base'], $depth + 1)) !== null) {
@@ -455,7 +456,7 @@ class Product extends Model
     }
 
     // ── Stock helpers ────────────────────────────────────────────────────────
-    // Legacy spice products store on-hand as whole-kg integer in `stock`.
+    // Spice products store on-hand in kg (to the gram) in `stock`.
     // Vendor unit-managed products (stock_qty not null) use the decimal `stock_qty`.
 
     public function stockMovements(): HasMany
@@ -480,9 +481,31 @@ class Product extends Model
         if ($this->isUnitManaged()) {
             $this->stock_qty = round(max(0, $value), 3);
         } else {
-            // Legacy kg-based products keep whole-kg integers.
-            $this->stock = (int) max(0, round($value));
+            $this->stock = round(max(0, $value), 3);
         }
+    }
+
+    /**
+     * Convert a weight to the unit on-hand is kept in. Null when that unit has no
+     * known weight (e.g. "pcs" without a unit conversion).
+     */
+    public function gramsToStock(float $grams): ?float
+    {
+        $kg = $grams / 1000;
+        if (! $this->isUnitManaged()) {
+            return round($kg, 3);
+        }
+        $unitKg = $this->unitInKg($this->stockUnit());
+
+        return $unitKg ? round($kg / $unitKg, 3) : null;
+    }
+
+    /** Enough on-hand to sell this weight? Unit without a known weight: any stock will do. */
+    public function hasStockForGrams(float $grams): bool
+    {
+        $needed = $this->gramsToStock($grams);
+
+        return $needed === null ? $this->isInStock() : $this->onHand() + 0.0005 >= $needed;
     }
 
     public function stockUnit(): string

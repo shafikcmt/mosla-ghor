@@ -32,8 +32,8 @@
         'delivered'  => 'ডেলিভারড',
         'cancelled'  => 'বাতিল',
     ];
-    $pColors = ['pending' => 'bg-yellow-100 text-yellow-700', 'verified' => 'bg-green-100 text-green-700', 'failed' => 'bg-red-100 text-red-700'];
-    $pLabels = ['pending' => 'পেমেন্ট অপেক্ষায়', 'verified' => 'পেমেন্ট যাচাই হয়েছে', 'failed' => 'পেমেন্ট ব্যর্থ'];
+    $pColors = ['pending' => 'bg-yellow-100 text-yellow-700', 'verified' => 'bg-green-100 text-green-700', 'failed' => 'bg-red-100 text-red-700', 'paid' => 'bg-green-100 text-green-700', 'partial' => 'bg-amber-100 text-amber-700'];
+    $pLabels = ['pending' => 'পেমেন্ট অপেক্ষায়', 'verified' => 'পেমেন্ট যাচাই হয়েছে', 'failed' => 'পেমেন্ট ব্যর্থ', 'paid' => 'পরিশোধিত', 'partial' => 'আংশিক'];
     $typeLabels = ['single_product' => 'একক পণ্য', 'custom' => 'কাস্টম কম্বো', 'fixed_combo' => 'ফিক্সড কম্বো', 'retail' => 'রিটেইল', 'wholesale' => 'হোলসেল'];
     $csColors = [
         'pending'           => 'bg-yellow-100 text-yellow-700',
@@ -204,6 +204,11 @@
             <div class="flex justify-between text-gray-600">
                 <span>ডেলিভারি চার্জ</span><span>৳ {{ number_format($order->delivery_charge, 2) }}</span>
             </div>
+            @if($order->payment_discount + $order->discount_amount > 0)
+            <div class="flex justify-between text-gray-600">
+                <span>ছাড়</span><span>− ৳ {{ number_format($order->payment_discount + $order->discount_amount, 2) }}</span>
+            </div>
+            @endif
             @if($order->cod_charge)
             <div class="flex justify-between text-gray-600">
                 <span>COD চার্জ</span><span>৳ {{ number_format($order->cod_charge, 2) }}</span>
@@ -212,6 +217,11 @@
             <div class="flex justify-between font-bold text-gray-800 border-t border-gray-200 pt-2 text-base">
                 <span>সর্বমোট</span><span>৳ {{ number_format($order->grand_total, 2) }}</span>
             </div>
+            @if($order->due_amount > 0 && $order->paid_amount > 0)
+            <div class="flex justify-between text-gray-600">
+                <span>অগ্রিম / বাকি</span><span>৳ {{ number_format($order->paid_amount, 2) }} / ৳ {{ number_format($order->due_amount, 2) }}</span>
+            </div>
+            @endif
             @if($order->courier_cost !== null)
             <div class="flex justify-between text-gray-500 text-xs border-t border-dashed border-gray-200 pt-2 mt-1">
                 <span>কুরিয়ার খরচ (admin)</span><span>৳ {{ number_format($order->courier_cost, 2) }}</span>
@@ -748,6 +758,9 @@
                     <option value="pending"  {{ $order->payment_status === 'pending'  ? 'selected' : '' }}>অপেক্ষায়</option>
                     <option value="verified" {{ $order->payment_status === 'verified' ? 'selected' : '' }}>যাচাই হয়েছে</option>
                     <option value="failed"   {{ $order->payment_status === 'failed'   ? 'selected' : '' }}>ব্যর্থ</option>
+                    @if(in_array($order->payment_status, ['paid', 'partial'], true))
+                    <option value="{{ $order->payment_status }}" selected>{{ $pLabels[$order->payment_status] }}</option>
+                    @endif
                 </select>
             </div>
             <div>
