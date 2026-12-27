@@ -19,6 +19,7 @@ class PaymentSetting extends Model
         'instant_discount_enabled',
         'instant_discount_type',
         'instant_discount_value',
+        'instant_discount_max',
         'instant_min_order_amount',
         'cod_delivery_days',
         'instant_delivery_days',
@@ -32,6 +33,7 @@ class PaymentSetting extends Model
         'instant_payment_enabled'  => 'boolean',
         'instant_discount_enabled' => 'boolean',
         'instant_discount_value'   => 'decimal:2',
+        'instant_discount_max'     => 'decimal:2',
         'instant_min_order_amount' => 'decimal:2',
     ];
 
@@ -88,7 +90,7 @@ class PaymentSetting extends Model
         return $this->instant_payment_enabled && ! empty($this->manualMethods());
     }
 
-    /** Prepaid discount for a given subtotal (0 if below the optional minimum). */
+    /** Prepaid discount in whole taka for a given subtotal (0 if below the optional minimum). */
     public function instantDiscountFor(float $subtotal): float
     {
         if (! ($this->instant_discount_enabled ?? true)) {
@@ -100,9 +102,13 @@ class PaymentSetting extends Model
 
         $discount = $this->instant_discount_type === 'fixed'
             ? (float) $this->instant_discount_value
-            : round($subtotal * (float) $this->instant_discount_value / 100, 2);
+            : $subtotal * (float) $this->instant_discount_value / 100;
+        if ($this->instant_discount_type !== 'fixed' && (float) $this->instant_discount_max > 0) {
+            $discount = min($discount, (float) $this->instant_discount_max);
+        }
 
-        return (float) min($discount, $subtotal); // never exceed the subtotal
+        // Whole taka: the badge, the total and the amount the customer sends must be the same number.
+        return (float) min(round($discount), $subtotal); // never exceed the subtotal
     }
 
     public function codDeliveryText(): string

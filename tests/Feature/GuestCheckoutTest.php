@@ -95,6 +95,29 @@ class GuestCheckoutTest extends TestCase
         $this->assertSame($order->order_number, $server[0]['event_id']);
         $this->assertEquals(580, $server[0]['custom_data']['value']);
         $this->assertSame('BDT', $server[0]['custom_data']['currency']);
+        $this->assertSame(1, $server[0]['custom_data']['num_items']);
+        $this->assertSame('product', $server[0]['custom_data']['content_type']);
+        $this->assertSame([hash('sha256', '8801712345678')], $server[0]['user_data']['ph']);
+        $this->assertSame([hash('sha256', 'করিম')], $server[0]['user_data']['fn']);
+
+        // Refresh: no second Purchase.
+        preg_match('/MoslaPixelConfig = (.*?);<\/script>/s', $this->get(route('order.success', $order->order_number))->getContent(), $m);
+        $this->assertNotContains('Purchase', array_column(json_decode($m[1], true)['queue'], 'name'));
+
+        // The same guest is matched on later pages, hashed only.
+        $home = $this->get('/')->getContent();
+        $this->assertStringContainsString(hash('sha256', '8801712345678'), $home);
+        $this->assertStringNotContainsString('01712345678', $home);
+    }
+
+    public function test_guest_is_unknown_before_the_form_and_admin_is_told_events_are_off(): void
+    {
+        \App\Models\MarketingSetting::current()->fill(['pixel_enabled' => true, 'pixel_ids' => ['123456789012345'], 'track_admin_users' => false])->save();
+        $this->start();
+        $this->get(route('checkout.review'))->assertSee('"name":"InitiateCheckout"', false)->assertDontSee('"ph":', false)->assertDontSee('ইভেন্ট Meta-তে যাচ্ছে না');
+        $this->post(route('checkout.address.store'), $this->form());
+        $this->get(route('checkout.payment'))->assertSee('"ph":', false);
+        $this->actingAs($this->admin())->get(route('checkout.review'))->assertDontSee('MoslaPixelConfig', false)->assertSee('ইভেন্ট Meta-তে যাচ্ছে না');
     }
 
     public function test_minimum_order_is_told_before_the_form_not_after_it(): void
@@ -205,6 +228,32 @@ class GuestCheckoutTest extends TestCase
         $this->assertLessThan(strpos($html, 'বিকাশ (bKash) / নগদ (Nagad)'), strpos($html, 'ক্যাশ অন ডেলিভারি'));
         $settings->update(['instant_discount_enabled' => false]);
         $this->assertSame(0.0, (float) $settings->instantDiscountFor(500));
+    }
+
+    public function test_percentage_discount_is_whole_taka_and_can_be_capped(): void
+    {
+        $settings = PaymentSetting::current();
+        $settings->update(['instant_payment_enabled' => true, 'instant_discount_type' => 'percentage', 'instant_discount_value' => 5,
+            'bkash_enabled' => true, 'bkash_number' => '01700000000']);
+        $this->assertSame([25.0, 50.0, 240.0, 51.0], array_map(fn ($t) => $settings->instantDiscountFor($t), [500, 1000, 4800, 1010]));
+        $settings->update(['instant_discount_max' => 20]);
+        $this->assertSame([10.0, 20.0, 20.0], array_map(fn ($t) => $settings->instantDiscountFor($t), [200, 500, 4800]));
+
+        // Page and saved order agree: 500 + 80 delivery − 20.
+        $this->start();
+        $this->post(route('checkout.address.store'), $this->form());
+        $this->get(route('checkout.payment'))->assertSee('20 টাকা ছাড়')->assertSee('৳560');
+        $this->postJson(route('order.store'), ['full_name' => 'করিম', 'mobile_number' => '01712345678', 'full_address' => 'মির্জাপুর',
+            'delivery_zone_id' => $this->zone->id, 'payment_mode' => 'instant', 'payment_method' => 'bkash', 'sender_number' => '01712345678',
+            'transaction_id' => 'TRX12345', 'paid_amount' => 560, 'items' => [['price_id' => $this->priceId]]])->assertSuccessful();
+        $order = Order::firstOrFail();
+        $this->assertEquals([20, 560], [$order->payment_discount, $order->grand_total]);
+
+        // A fixed amount ignores the cap; more than 100% is refused.
+        $settings->update(['instant_discount_type' => 'fixed', 'instant_discount_value' => 30]);
+        $this->assertSame(30.0, $settings->instantDiscountFor(4800));
+        $this->actingAs($this->admin())->post(route('admin.payment-settings.update'),
+            ['instant_discount_type' => 'percentage', 'instant_discount_value' => 150])->assertSessionHasErrors('instant_discount_value');
     }
 
     public function test_messenger_link_is_fixed_and_validated(): void

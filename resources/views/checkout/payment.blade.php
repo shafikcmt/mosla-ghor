@@ -14,6 +14,7 @@
 @endphp
 <div class="max-w-3xl mx-auto px-4 py-6">
 
+    @include('partials.marketing.admin-not-tracked')
     @include('checkout.partials.steps', ['active' => 'payment'])
 
     <div id="checkout-error" class="hidden mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700"></div>
@@ -95,9 +96,9 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="font-bold text-gray-800">{{ $settings->manualMethodNames() }}
-                            @if($instantDiscount > 0)<span class="inline-block whitespace-nowrap text-[11px] bg-amber-500 text-white px-2 py-0.5 rounded-full ml-1">৳{{ number_format($instantDiscount, 0) }} ছাড়</span>@endif
+                            @if($instantDiscount > 0)<span class="inline-block whitespace-nowrap text-[11px] bg-amber-500 text-white px-2 py-0.5 rounded-full ml-1">{{ number_format($instantDiscount, 0) }} টাকা ছাড়</span>@endif
                         </p>
-                        <p class="text-xs text-gray-500 mt-0.5">{{ $instantDiscount > 0 ? 'এখন পেমেন্ট করলে ছাড় পাবেন' : 'মোবাইল পেমেন্টে আগে টাকা পাঠিয়ে অর্ডার করুন' }}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">{{ $instantDiscount > 0 ? 'এখন পেমেন্ট করলে '.number_format($instantDiscount, 0).' টাকা কম লাগবে' : 'মোবাইল পেমেন্টে আগে টাকা পাঠিয়ে অর্ডার করুন' }}</p>
                         <p class="text-xs text-gray-400 mt-0.5">আনুমানিক ডেলিভারি: {{ $settings->instantDeliveryText() }}</p>
                     </div>
                     <div class="text-right">

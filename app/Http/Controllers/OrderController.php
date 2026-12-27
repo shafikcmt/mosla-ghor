@@ -427,6 +427,7 @@ class OrderController extends Controller
         \App\Support\Gtm::armPurchase($order); // GTM purchase: same one-time rule, own flag
         $request->session()->forget(\App\Support\MetaPixel::CHECKOUT_KEY); // next cart may fire InitiateCheckout again
         // Server-side copy (Conversions API), same event id — Meta de-duplicates the pair.
+        \App\Support\MetaCapi::rememberGuest($order->mobile_number, $order->customer_name, $validated['customer_email'] ?? null);
         \App\Support\MetaCapi::purchase($order, $validated['customer_email'] ?? null);
 
         return response()->json([

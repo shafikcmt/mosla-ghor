@@ -34,8 +34,8 @@
             <span class="en">To answer questions about prices, stock and orders. Replies may be automated (AI-assisted); our team steps in when needed.</span></li>
         <li>আপনি ফোন নম্বর দিলে অর্ডার বা যোগাযোগের জন্য সেটি “লিড” হিসেবে সংরক্ষণ।
             <span class="en">To save a follow-up lead when you share your phone number.</span></li>
-        <li>বিজ্ঞাপনের ফলাফল মাপা। Conversions API-তে ফোন, ইমেইল, প্রথম নাম, দেশ ও অভ্যন্তরীণ গ্রাহক আইডি শুধু <b>SHA-256 হ্যাশ</b> করে পাঠানো হয়; IP ঠিকানা, ব্রাউজার তথ্য ও Meta কুকি Meta-র নিয়ম অনুযায়ী হ্যাশ ছাড়া যায়। অ্যাডমিন/স্টাফ ট্র্যাফিক বাদ দেওয়া হয়।
-            <span class="en">To measure ads. Via the Conversions API, phone, email, first name, country and our internal customer id are sent only as SHA-256 hashes; IP address, browser details and Meta cookies are sent unhashed as Meta requires. Admin/staff traffic is excluded.</span></li>
+        <li>বিজ্ঞাপনের ফলাফল মাপা। Meta Pixel ও Conversions API-তে ফোন, ইমেইল, নাম, দেশ ও অভ্যন্তরীণ গ্রাহক আইডি শুধু <b>SHA-256 হ্যাশ</b> করে পাঠানো হয়; IP ঠিকানা, ব্রাউজার তথ্য ও Meta কুকি Meta-র নিয়ম অনুযায়ী হ্যাশ ছাড়া যায়। অ্যাডমিন/স্টাফ ট্র্যাফিক বাদ দেওয়া হয়।
+            <span class="en">To measure ads. Via the Meta Pixel and Conversions API, phone, email, name, country and our internal customer id are sent only as SHA-256 hashes; IP address, browser details and Meta cookies are sent unhashed as Meta requires. Admin/staff traffic is excluded.</span></li>
     </ul>
     <p>আমরা আপনার তথ্য <b>বিক্রি করি না</b>। <span class="en">We do not sell your information.</span></p>
 </section>

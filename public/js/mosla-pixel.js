@@ -68,9 +68,20 @@
 
     window.MoslaPixel = { track: track, fire: fire };
 
+    // The server releases Purchase once; this also covers a page restored from the browser's own cache.
+    function alreadySent(id) {
+        try {
+            var key = 'mosla_purchase_' + id;
+            if (window.localStorage.getItem(key)) return true;
+            window.localStorage.setItem(key, '1');
+        } catch (e) {}
+        return false;
+    }
+
     // 1) Server-built events for this page.
     try {
         (cfg.queue || []).forEach(function (e) {
+            if (e.name === 'Purchase' && alreadySent(e.eventID)) return;
             if (e.deferred) { (deferred[e.name] = deferred[e.name] || []).push(e); return; }
             track(e.pixel, e.name, e.params, e.eventID, !!e.vendor);
         });

@@ -14,15 +14,23 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Remembers the last UTM-tagged landing in a first-party cookie (`ms_attr`, 30 days)
  * so orders and enquiries can be attributed to their marketing source.
- * No fbclid / IP / contact data is stored. Failures are silent.
+ * No IP / contact data is stored. Failures are silent.
+ *
+ * Also gives a new visitor Meta's own first-party ids (`_fbp`, and `_fbc` after an ad click) before
+ * the page renders: fbevents.js keeps existing ones, so the first ViewContent sent by the server
+ * already carries the same ids as the browser copy.
  */
 class CaptureMarketingSource
 {
     public function handle(Request $request, Closure $next): Response
     {
+        $metaCookies = $this->prepareMetaCookies($request);
         $response = $next($request);
 
         try {
+            foreach ($metaCookies as $cookie) {
+                $response->headers->setCookie($cookie);
+            }
             if (! self::shouldTrack($request)) {
                 return $response;
             }
@@ -67,6 +75,37 @@ class CaptureMarketingSource
         }
 
         return $response;
+    }
+
+    /** @return Cookie[] new Meta ids, also put on the current request so MetaCapi::userData() sees them */
+    private function prepareMetaCookies(Request $request): array
+    {
+        $cookies = [];
+        try {
+            if (! self::shouldTrack($request) || ! MetaPixel::active() || MetaPixel::platformIds() === []) {
+                return [];
+            }
+            $new = [];
+            $now = (int) (microtime(true) * 1000);
+            if (! $request->cookies->get('_fbp')) {
+                $new['_fbp'] = 'fb.1.'.$now.'.'.random_int(1000000000, 9999999999);
+            }
+            $clid = $request->query('fbclid');
+            if (is_string($clid) && preg_match('/^[\w\-]{1,500}$/', $clid) && ! str_ends_with((string) $request->cookies->get('_fbc'), '.'.$clid)) {
+                $new['_fbc'] = 'fb.1.'.$now.'.'.$clid;
+            }
+            // Same scope as fbevents.js (the whole domain), so there is only ever one copy.
+            $host = preg_replace('/^www\./', '', $request->getHost());
+            $domain = str_contains($host, '.') && ! filter_var($host, FILTER_VALIDATE_IP) ? '.'.$host : null;
+            foreach ($new as $name => $value) {
+                $request->cookies->set($name, $value);
+                $cookies[] = new Cookie($name, $value, now()->addDays(90), '/', $domain, $request->isSecure(), false, false, Cookie::SAMESITE_LAX);
+            }
+        } catch (\Throwable $e) {
+            // Tracking must never break a page.
+        }
+
+        return $cookies;
     }
 
     /** Runs after the response has been sent; inserts the row stashed by prepareVisit(). */

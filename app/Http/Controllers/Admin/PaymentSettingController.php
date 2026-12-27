@@ -23,10 +23,13 @@ class PaymentSettingController extends Controller
             'nagad_number'             => 'nullable|string|max:20',
             'payment_instruction'      => 'nullable|string|max:1000',
             'instant_discount_type'    => 'required|in:fixed,percentage',
-            'instant_discount_value'   => 'required|numeric|min:0',
+            'instant_discount_value'   => ['required', 'numeric', 'min:0', ...($request->instant_discount_type === 'percentage' ? ['max:100'] : [])],
+            'instant_discount_max'     => 'nullable|numeric|min:1',
             'instant_min_order_amount' => 'nullable|numeric|min:0',
             'cod_delivery_days'        => 'nullable|string|max:30',
             'instant_delivery_days'    => 'nullable|string|max:30',
+        ], [
+            'instant_discount_value.max' => 'শতাংশ ১০০-এর বেশি হতে পারে না। নির্দিষ্ট টাকা দিতে চাইলে ডিসকাউন্ট টাইপ বদলান।',
         ]);
 
         PaymentSetting::current()->update([
@@ -42,6 +45,7 @@ class PaymentSettingController extends Controller
             'instant_discount_enabled' => $request->boolean('instant_discount_enabled'),
             'instant_discount_type'    => $request->instant_discount_type,
             'instant_discount_value'   => $request->instant_discount_value,
+            'instant_discount_max'     => $request->filled('instant_discount_max') ? $request->instant_discount_max : null,
             'instant_min_order_amount' => $request->instant_min_order_amount !== null && $request->instant_min_order_amount !== ''
                                             ? $request->instant_min_order_amount : null,
             'cod_delivery_days'        => $request->cod_delivery_days ?: '৫–৭',
