@@ -32,10 +32,12 @@ class CustomerAddress extends Model
         return $this->belongsTo(DeliveryLocation::class, 'delivery_location_id');
     }
 
-    /** True when the address carries the zone+location needed to compute delivery charge. */
+    /** True when the address has everything the current checkout settings ask for. */
     public function isCheckoutReady(): bool
     {
-        return $this->delivery_zone_id && $this->delivery_location_id;
+        return $this->delivery_zone_id
+            && ($this->delivery_location_id || ! \App\Support\StoreSettings::askLocation())
+            && ($this->bd_district_id || ! \App\Support\StoreSettings::askRegion());
     }
 
     /**
@@ -51,6 +53,12 @@ class CustomerAddress extends Model
             ->where('district_name', $data['district_name'] ?? null)
             ->where('upazila_name', $data['upazila_name'] ?? null)
             ->first();
+    }
+
+    /** Region when we have it, otherwise the delivery zone ("ঢাকা সিটি"). */
+    public function placeLine(): string
+    {
+        return $this->regionLine() ?: (string) $this->deliveryZone?->zone_name;
     }
 
     /** Compact one-line region label for summary cards. */

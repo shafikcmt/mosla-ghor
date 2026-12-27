@@ -22,15 +22,10 @@ $productsForJs = $products->map(function ($p) {
         'slug'              => $p->slug,
         'name_bn'           => $p->name_bn,
         'name_en'           => $p->name_en,
-        'short_description' => $p->short_description,
-        'description'       => $p->description,
         'main_image'        => \App\Support\ProductMedia::url($p->main_image),
         'wholesale_main_image' => \App\Support\ProductMedia::url($p->wholesale_main_image),
         'min_order_quantity'=> $p->min_order_quantity ? (float) $p->min_order_quantity : null,
         'min_order_unit'    => $p->min_order_unit ?: null,
-        'gallery_images'    => collect($p->gallery_images ?? [])->map(fn($img) => \App\Support\ProductMedia::url($img))->values()->all(),
-        'video_url'         => $p->video_url,
-        'video_path'        => ($p->video_path ?? null) ? asset($p->video_path) : null,
         'stock'             => $p->onHand(),
         'show_in_retail'    => (bool) $p->show_in_retail,
         'show_in_wholesale' => (bool) $p->show_in_wholesale,
@@ -82,9 +77,7 @@ $wholesaleHref = url('/') . '?mode=wholesale' . ($catParam ? '&category=' . urle
     </script>
 
     @vite('resources/css/app.css')
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&family=Noto+Sans+Bengali:wght@300;400;500;600&display=swap" rel="stylesheet">
+    @include('partials.storefront.fonts')
     <style>
         :root {
             --green-deep : #0f3d22;
@@ -472,7 +465,7 @@ $wholesaleHref = url('/') . '?mode=wholesale' . ($catParam ? '&category=' . urle
                         </button>
                         <p id="min-order-warning" style="display:none"
                            class="text-red-400 text-[11px] text-center mt-2 leading-tight">
-                            ন্যূনতম অর্ডার ৳{{ number_format($minOrderAmount, 0) }}। আরো পণ্য যোগ করুন।
+                            ডেলিভারিসহ মোট কমপক্ষে ৳{{ number_format($minOrderAmount, 0) }} হতে হবে। আরো পণ্য যোগ করুন।
                         </p>
                         <p class="text-green-700 text-[10px] text-center mt-2 leading-relaxed">
                             একাধিক পণ্য যোগ করা যায় — সব একসাথেই অর্ডার হবে
@@ -815,7 +808,7 @@ $wholesaleHref = url('/') . '?mode=wholesale' . ($catParam ? '&category=' . urle
 <section id="contact" class="bg-[#fef9ee] py-12 px-5 border-t border-amber-100">
     @php
         $waNum    = $ws['whatsapp_number']   ?? '';
-        $msgrUrl  = $ws['messenger_url']     ?? '';
+        $msgrUrl  = \App\Support\MessengerLink::normalize($ws['messenger_url'] ?? '');
         $fbUrl    = $ws['facebook_page_url'] ?? '';
         $waClean  = preg_replace('/\D/', '', $waNum);
     @endphp
@@ -910,6 +903,7 @@ $wholesaleHref = url('/') . '?mode=wholesale' . ($catParam ? '&category=' . urle
                 @endif
             </div>
         </div>
+        <div class="mt-6">@include('partials.storefront.footer-business')</div>
         <div class="gold-rule mt-8 mb-6 opacity-20"></div>
         <p class="text-center text-green-700 text-xs">&copy; {{ date('Y') }} {{ $siteName }} — {{ $ws['footer_text'] ?? 'সমস্ত অধিকার সংরক্ষিত।' }}</p>
     </div>
@@ -1197,299 +1191,6 @@ $wholesaleHref = url('/') . '?mode=wholesale' . ($catParam ? '&category=' . urle
     </div>
 </div>
 
-{{-- ━━━━━━━━━━━━━━━━  ORDER FORM MODAL  ━━━━━━━━━━━━━━━━ --}}
-<div id="order-overlay" class="fixed inset-0 z-[120] bg-black/75" style="display:none;"></div>
-<div id="order-wrapper" class="fixed inset-0 z-[121] overflow-y-auto" style="display:none;">
-    <div class="flex min-h-full items-start justify-center p-4 py-8">
-        <div class="modal-enter relative bg-[#fef9ee] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-
-            {{-- Header --}}
-            <div class="bg-[#14532d] px-6 py-4 flex items-center justify-between">
-                <div>
-                    <h2 class="font-serif-bn text-[#c9a227] text-xl font-bold">অর্ডার ফর্ম</h2>
-                    <p class="text-green-400 text-xs mt-0.5" id="order-hdr-payment-method">পেমেন্ট পদ্ধতি বেছে নিন</p>
-                </div>
-                <button onclick="closeOrderForm()"
-                        class="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center text-xl leading-none transition-colors"
-                        aria-label="close">&times;</button>
-            </div>
-
-            {{-- Combo summary (read-only) --}}
-            <div class="bg-[#f0faf4] px-6 py-4 border-b border-green-100">
-                <h4 class="text-[#14532d] text-[11px] font-bold uppercase tracking-wider mb-2">আপনার বাক্স</h4>
-                <div id="order-items-preview" class="space-y-1.5 text-sm max-h-32 overflow-y-auto"></div>
-                <div class="mt-2.5 border-t border-green-200 pt-2 space-y-1">
-                    <div class="flex justify-between text-xs text-gray-500">
-                        <span>প্যাকেজিং চার্জ</span>
-                        <span>৳{{ number_format($packagingCost, 0) }}</span>
-                    </div>
-                    <div class="flex justify-between text-xs text-gray-500">
-                        <span>ডেলিভারি চার্জ</span>
-                        <span id="order-delivery-display" class="text-gray-400 italic">এলাকা বেছে নিন</span>
-                    </div>
-                </div>
-                <div class="flex justify-between items-center font-bold text-[#14532d] pt-2.5 mt-1 border-t border-green-200">
-                    <span class="text-sm">সর্বমোট</span>
-                    <span id="order-total-display" class="text-[#c9a227] font-serif-bn text-xl"></span>
-                </div>
-            </div>
-
-            {{-- General / items error --}}
-            <div id="order-general-error" class="hidden bg-red-50 border-l-4 border-red-400 px-5 py-3">
-                <p class="text-red-700 text-sm font-medium" id="order-general-error-text"></p>
-            </div>
-
-            {{-- Customer form --}}
-            <form id="order-form" action="{{ route('order.store') }}" method="POST">
-                @csrf
-                <input type="hidden" name="order_type" id="order-type-input" value="custom">
-                <input type="hidden" name="combo_id" id="f-combo_id">
-                {{-- Hidden combo item fields populated by JS --}}
-                <div id="order-items-hidden"></div>
-
-                <div class="px-6 py-5 space-y-4">
-
-                    {{-- full_name --}}
-                    <div>
-                        <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                            পূর্ণ নাম <span class="text-red-400">*</span>
-                        </label>
-                        <input type="text" name="full_name" id="f-full_name"
-                               placeholder="আপনার পূর্ণ নাম লিখুন"
-                               class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white">
-                        <p id="err-full_name" class="text-red-500 text-xs mt-1 hidden"></p>
-                    </div>
-
-                    {{-- mobile + alternative --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                                মোবাইল নম্বর <span class="text-red-400">*</span>
-                            </label>
-                            <input type="tel" name="mobile_number" id="f-mobile_number"
-                                   placeholder="01XXXXXXXXX"
-                                   class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white">
-                            <p id="err-mobile_number" class="text-red-500 text-xs mt-1 hidden"></p>
-                        </div>
-                        <div>
-                            <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                                বিকল্প নম্বর
-                            </label>
-                            <input type="tel" name="alternative_number" id="f-alternative_number"
-                                   placeholder="01XXXXXXXXX (ঐচ্ছিক)"
-                                   class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white">
-                            <p id="err-alternative_number" class="text-red-500 text-xs mt-1 hidden"></p>
-                        </div>
-                    </div>
-
-                    {{-- BD Address cascade --}}
-                    <div>
-                        <div class="text-[#14532d] text-[10px] font-bold uppercase tracking-widest mb-3 flex items-center gap-2">
-                            <span>ঠিকানা</span>
-                            <span class="flex-1 h-px bg-green-100 inline-block"></span>
-                        </div>
-
-                        {{-- Division --}}
-                        <div class="mb-3" id="division-wrap">
-                            <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">বিভাগ <span class="text-red-400">*</span></label>
-                            <button type="button" id="division-btn" onclick="toggleAddrSection('division')"
-                                    class="w-full flex justify-between items-center border border-green-200 rounded-xl px-4 py-2.5 bg-white text-sm hover:border-[#14532d] transition-colors">
-                                <span id="division-display" class="text-gray-400">বিভাগ বেছে নিন</span>
-                                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </button>
-                            <div id="division-section" class="hidden mt-2">
-                                <input type="text" id="division-search" placeholder="বিভাগ খুঁজুন..."
-                                       oninput="searchAddr('division', this.value)"
-                                       class="w-full border border-green-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#14532d] bg-white mb-1">
-                                <div id="division-list" class="border border-green-100 rounded-xl max-h-40 overflow-y-auto bg-white"></div>
-                            </div>
-                            <p id="err-bd_division_id" class="text-red-500 text-xs mt-1 hidden"></p>
-                        </div>
-
-                        {{-- District --}}
-                        <div class="mb-3" id="district-wrap" style="display:none">
-                            <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">জেলা <span class="text-red-400">*</span></label>
-                            <button type="button" id="district-btn" onclick="toggleAddrSection('district')"
-                                    class="w-full flex justify-between items-center border border-green-200 rounded-xl px-4 py-2.5 bg-white text-sm hover:border-[#14532d] transition-colors">
-                                <span id="district-display" class="text-gray-400">জেলা বেছে নিন</span>
-                                <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                            </button>
-                            <div id="district-section" class="hidden mt-2">
-                                <input type="text" id="district-search" placeholder="জেলা খুঁজুন..."
-                                       oninput="searchAddr('district', this.value)"
-                                       class="w-full border border-green-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-[#14532d] bg-white mb-1">
-                                <div id="district-list" class="border border-green-100 rounded-xl max-h-40 overflow-y-auto bg-white"></div>
-                            </div>
-                            <p id="err-bd_district_id" class="text-red-500 text-xs mt-1 hidden"></p>
-                        </div>
-
-                        {{-- Hidden address IDs --}}
-                        <input type="hidden" name="bd_division_id" id="f-bd_division_id">
-                        <input type="hidden" name="bd_district_id" id="f-bd_district_id">
-                    </div>
-
-                    {{-- full_address --}}
-                    <div>
-                        <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                            বাড়ি / ফ্ল্যাট / রাস্তা <span class="text-red-400">*</span>
-                        </label>
-                        <textarea name="full_address" id="f-full_address" rows="2"
-                                  placeholder="বাড়ি/ফ্ল্যাট নম্বর, রাস্তা, মহল্লা..."
-                                  class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white resize-none"></textarea>
-                        <p id="err-full_address" class="text-red-500 text-xs mt-1 hidden"></p>
-                    </div>
-
-                    {{-- hidden fields populated by JS --}}
-                    <input type="hidden" name="delivery_zone_id"     id="f-delivery_zone_id">
-                    <input type="hidden" name="delivery_location_id" id="f-delivery_location_id">
-
-                    {{-- Zone selection --}}
-                    <div>
-                        <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-2">
-                            ডেলিভারি জোন <span class="text-red-400">*</span>
-                        </label>
-                        @if($activeZones->isEmpty())
-                            <p class="text-gray-400 text-sm">কোনো ডেলিভারি জোন পাওয়া যায়নি। অ্যাডমিনকে জানান।</p>
-                        @else
-                        <div class="grid grid-cols-2 gap-3">
-                            @foreach($activeZones as $zone)
-                            <label for="zone-radio-{{ $zone->id }}" class="block cursor-pointer">
-                                <input type="radio" name="_zone_radio" id="zone-radio-{{ $zone->id }}"
-                                       value="{{ $zone->id }}" class="sr-only"
-                                       onchange="onZoneSelect({{ $zone->id }})">
-                                <div id="zone-display-{{ $zone->id }}"
-                                     class="border-2 border-green-200 rounded-xl px-3 py-3 text-center transition-colors bg-white hover:border-[#14532d]">
-                                    <div class="text-sm font-bold text-[#14532d]">{{ $zone->zone_name }}</div>
-                                    <div class="text-xs text-gray-400 mt-0.5">৳{{ number_format($zone->delivery_charge, 0) }}</div>
-                                </div>
-                            </label>
-                            @endforeach
-                        </div>
-                        @endif
-                        <p id="err-delivery_zone_id" class="text-red-500 text-xs mt-1 hidden"></p>
-                    </div>
-
-                    {{-- Location selection (appears after zone is chosen) --}}
-                    <div id="location-section" style="display:none">
-                        <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-2">
-                            এলাকা বেছে নিন <span class="text-red-400">*</span>
-                        </label>
-                        <input type="text" id="location-search"
-                               placeholder="এলাকা খুঁজুন..."
-                               oninput="filterLocations(this.value)"
-                               class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white mb-2">
-                        <div id="location-list" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
-                        <p id="err-delivery_location_id" class="text-red-500 text-xs mt-1 hidden"></p>
-                    </div>
-
-                    {{-- order_note --}}
-                    <div>
-                        <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                            অর্ডার নোট
-                        </label>
-                        <textarea name="order_note" id="f-order_note" rows="2"
-                                  placeholder="বিশেষ নির্দেশনা থাকলে লিখুন (ঐচ্ছিক)"
-                                  class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white resize-none"></textarea>
-                    </div>
-
-                    <p id="err-items" class="text-red-500 text-xs hidden"></p>
-
-                    {{-- Payment Method --}}
-                    <div>
-                        <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-2">
-                            পেমেন্ট পদ্ধতি <span class="text-red-400">*</span>
-                        </label>
-                        <div class="grid grid-cols-2 gap-2" id="payment-method-grid">
-                            {{-- Rendered by JS based on PAYMENT_SETTINGS.enabled_methods --}}
-                        </div>
-                        <p id="err-payment_method" class="text-red-500 text-xs mt-1 hidden"></p>
-
-                        {{-- Payment info (number + instruction) --}}
-                        <div id="payment-info-panel" style="display:none"
-                             class="mt-3 bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm">
-                            <p id="payment-info-number" class="font-bold text-[#14532d]"></p>
-                            <p id="payment-info-instruction" class="text-gray-600 text-xs mt-1"></p>
-                        </div>
-
-                        {{-- Transaction fields (shown only for manual payment) --}}
-                        <div id="payment-tx-fields" style="display:none" class="mt-3 space-y-3">
-                            <div>
-                                <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                                    সেন্ডার নম্বর <span class="text-red-400">*</span>
-                                </label>
-                                <input type="text" name="sender_number" id="f-sender_number"
-                                       placeholder="যে নম্বর থেকে পাঠিয়েছেন"
-                                       class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white">
-                                <p id="err-sender_number" class="text-red-500 text-xs mt-1 hidden"></p>
-                            </div>
-                            <div>
-                                <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                                    ট্রানজেকশন আইডি <span class="text-red-400">*</span>
-                                </label>
-                                <input type="text" name="transaction_id" id="f-transaction_id"
-                                       placeholder="TrxID / Ref নম্বর"
-                                       class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white">
-                                <p id="err-transaction_id" class="text-red-500 text-xs mt-1 hidden"></p>
-                            </div>
-                            <div>
-                                <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                                    পেমেন্ট করা পরিমাণ (৳) <span class="text-red-400">*</span>
-                                </label>
-                                <input type="number" name="paid_amount" id="f-paid_amount"
-                                       placeholder="যত টাকা পাঠিয়েছেন" min="0" step="1"
-                                       class="w-full border border-green-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d] bg-white">
-                                <p id="err-paid_amount" class="text-red-500 text-xs mt-1 hidden"></p>
-                            </div>
-                            <div>
-                                <label class="block text-[#14532d] text-xs font-semibold uppercase tracking-wider mb-1.5">
-                                    পেমেন্ট স্ক্রিনশট
-                                    <span class="text-gray-400 text-xs font-normal normal-case">(ঐচ্ছিক)</span>
-                                </label>
-                                <label for="f-payment_screenshot"
-                                       class="flex items-center gap-3 w-full border-2 border-dashed border-green-200 rounded-xl px-4 py-3 cursor-pointer bg-white hover:border-[#14532d] transition-colors">
-                                    <span class="text-2xl">📷</span>
-                                    <span id="screenshot-label-text" class="text-sm text-gray-500">
-                                        ছবি বেছে নিন (JPG, PNG, WebP • সর্বোচ্চ ২ MB)
-                                    </span>
-                                </label>
-                                <input type="file" name="payment_screenshot" id="f-payment_screenshot" {{ \App\Support\ImageOptimizer::inputAttributes('payment') }}
-                                       accept="image/jpeg,image/png,image/webp"
-                                       class="sr-only"
-                                       onchange="onScreenshotChange(this)">
-                                <p id="err-payment_screenshot" class="text-red-500 text-xs mt-1 hidden"></p>
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                {{-- Marketing consent --}}
-                <div class="px-6 pb-4">
-                    <label class="flex items-start gap-2.5 cursor-pointer select-none">
-                        <input type="checkbox" name="accepts_marketing" value="1"
-                               id="f-accepts_marketing"
-                               class="mt-0.5 shrink-0 rounded border-green-300 text-[#14532d] focus:ring-[#14532d]">
-                        <span class="text-gray-500 text-xs leading-relaxed">
-                            আমি {{ $siteName }} থেকে নতুন অফার ও আপডেট পেতে চাই।
-                        </span>
-                    </label>
-                </div>
-
-                {{-- Submit --}}
-                <div class="px-6 pb-6">
-                    <button type="submit" id="order-submit-btn"
-                            class="w-full bg-[#14532d] hover:bg-[#166534] text-[#fef9ee] font-bold py-3.5 rounded-xl text-base shadow-lg transition-colors">
-                        অর্ডার দিন →
-                    </button>
-                    <p class="text-gray-400 text-[10px] text-center mt-2">
-                        অর্ডার নিশ্চিত হলে আমরা কনফার্মেশনের জন্য কল করব।
-                    </p>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 {{-- ━━━━━━━━━━━━━━━━  IMAGE ZOOM LIGHTBOX  ━━━━━━━━━━━━━━━━ --}}
 {{-- ━━━━━━━━━━━━━━━━  WHOLESALE ENQUIRY MODAL  ━━━━━━━━━━━━━━━━ --}}
 <div id="enq-overlay" class="fixed inset-0 z-[150] bg-black/70" style="display:none;"></div>
@@ -1653,23 +1354,14 @@ $wholesaleHref = url('/') . '?mode=wholesale' . ($catParam ? '&category=' . urle
 {{-- ━━━━━━━━━━━━━━━━  SCRIPTS  ━━━━━━━━━━━━━━━━ --}}
 <script>
 // ── Product data (server-rendered JSON, keyed by id) ──────────────────────
-const PRODUCTS          = @json($productsForJs);
+const PRODUCTS          = @json($productsForJs, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 const IS_CUSTOMER_LOGGED_IN = @json(Auth::check() && Auth::user()->role === 'customer');
 const LOGIN_URL = @json(route('customer.login'));
 const REGISTER_URL = @json(route('customer.register'));
 const PACKAGING_COST    = {{ (int) $packagingCost }};
-const MIN_ORDER_AMOUNT  = {{ (int) $minOrderAmount }};
-const PAYMENT_SETTINGS  = {
-    bkash_number:        @json($paymentSettings->bkash_number),
-    rocket_number:       @json($paymentSettings->rocket_number),
-    nagad_number:        @json($paymentSettings->nagad_number),
-    payment_instruction: @json($paymentSettings->payment_instruction),
-    enabled_methods:     @json($paymentSettings->enabledMethods()),
-};
-const DELIVERY_ZONES = @json($zonesForJs);
+// The minimum counts delivery too (same rule as checkout); the exact charge is known there.
+const MIN_ORDER_AMOUNT  = {{ max(0, (int) $minOrderAmount - (int) \App\Models\DeliveryZone::active()->max('delivery_charge')) }};
 const FIXED_COMBOS   = @json($fixedCombosForJs);
-const BD_DIVISIONS   = @json($bdDivisions);
-const BD_DISTRICTS   = @json($bdDistricts);
 
 let currentId      = null;
 let fixedComboData = null;
@@ -2578,7 +2270,7 @@ document.getElementById('modal-close').addEventListener('click', closeModal);
 document.getElementById('modal-overlay').addEventListener('click', closeModal);
 document.addEventListener('keydown', e => {
     if (window.MoslaProductViewer?.isOpen) return;
-    if (e.key === 'Escape') { closeModal(); closeOrderForm(); }
+    if (e.key === 'Escape') { closeModal(); }
 });
 
 // Mobile nav drawer is self-contained in partials/storefront/navbar.blade.php.
@@ -2949,7 +2641,7 @@ function orderSingleProduct() {
 
     renderCombo();
     closeModal();
-    openOrderForm();
+    proceedToCheckout();
 }
 
 // ── Add to Combo from Modal ───────────────────────────────────────────────
@@ -2990,9 +2682,8 @@ function orderFixedCombo(comboId) {
     const combo = FIXED_COMBOS.find(c => c.id === comboId);
     if (!combo) return;
     fixedComboData = combo;
-    comboItems = [];
-    renderCombo();
-    openOrderForm();
+    proceedToCheckout();
+    fixedComboData = null; // the customer's own box stays as it was
 }
 
 // ── Order Form ────────────────────────────────────────────────────────────
@@ -3036,616 +2727,10 @@ function proceedToCheckout() {
     form.submit();
 }
 
-function openOrderForm() {
-    if (!fixedComboData && comboItems.length === 0) return;
-
-    const sub   = getOrderSubtotal();
-    const grand = sub + PACKAGING_COST;
-
-    if (!fixedComboData && grand < MIN_ORDER_AMOUNT) {
-        const minWarn = document.getElementById('min-order-warning');
-        if (minWarn) minWarn.style.display = 'block';
-        return;
-    }
-
-    // Set order type & combo_id
-    const orderTypeInput = document.getElementById('order-type-input');
-    const comboIdInput   = document.getElementById('f-combo_id');
-    if (fixedComboData) {
-        if (orderTypeInput) orderTypeInput.value = 'fixed_combo';
-        if (comboIdInput)   comboIdInput.value   = fixedComboData.id;
-    } else {
-        if (orderTypeInput) orderTypeInput.value = comboItems.length === 1 ? 'single_product' : 'custom';
-        if (comboIdInput)   comboIdInput.value   = '';
-    }
-
-    // Build read-only combo preview
-    const preview = document.getElementById('order-items-preview');
-    if (preview) {
-        if (fixedComboData) {
-            const nameRow = `<div class="text-[#14532d] text-xs font-bold uppercase tracking-wider mb-1">${fixedComboData.name}</div>`;
-            const itemRows = fixedComboData.items.map(item =>
-                `<div class="flex justify-between items-baseline gap-2">
-                    <span class="text-gray-700 font-serif-bn font-medium truncate">${item.product_name}
-                        <span class="text-gray-400 text-[11px] font-sans">(${item.label})</span>
-                    </span>
-                    <span class="text-[#c9a227] font-bold font-serif-bn shrink-0">৳${fmt(item.unit_price)}</span>
-                </div>`
-            ).join('');
-            preview.innerHTML = nameRow + itemRows;
-        } else {
-            preview.innerHTML = comboItems.map(item =>
-                `<div class="flex justify-between items-baseline gap-2">
-                    <span class="text-gray-700 font-serif-bn font-medium truncate">${item.nameBn}
-                        <span class="text-gray-400 text-[11px] font-sans">(${item.label}${comboQty(item) > 1 ? ' × ' + comboQty(item) : ''})</span>
-                    </span>
-                    <span class="text-[#c9a227] font-bold font-serif-bn shrink-0">৳${fmt(item.price * comboQty(item))}</span>
-                </div>`
-            ).join('');
-        }
-    }
-
-    // Reset BD address
-    resetBdAddress();
-
-    // Reset zone/location selection
-    selectedZoneId = null;
-    selectedLocationId = null;
-    currentZoneLocations = [];
-
-    document.querySelectorAll('input[name="_zone_radio"]').forEach(r => r.checked = false);
-    DELIVERY_ZONES.forEach(z => {
-        const d = document.getElementById('zone-display-' + z.id);
-        if (d) d.className = ZONE_CARD_DEFAULT;
-    });
-
-    const zInput = document.getElementById('f-delivery_zone_id');
-    if (zInput) zInput.value = '';
-    const lInput = document.getElementById('f-delivery_location_id');
-    if (lInput) lInput.value = '';
-
-    const locSec = document.getElementById('location-section');
-    if (locSec) { locSec.style.display = 'none'; }
-    const locList = document.getElementById('location-list');
-    if (locList) locList.innerHTML = '';
-    const locSearch = document.getElementById('location-search');
-    if (locSearch) locSearch.value = '';
-
-    const delivEl = document.getElementById('order-delivery-display');
-    if (delivEl) { delivEl.textContent = 'এলাকা বেছে নিন'; delivEl.className = 'text-gray-400 italic'; }
-
-    // Show subtotal + packaging; delivery will be added when location is selected
-    const tel = document.getElementById('order-total-display');
-    if (tel) tel.textContent = '৳' + fmt(getOrderSubtotal() + PACKAGING_COST);
-
-    clearOrderErrors();
-    initPaymentMethods();
-
-    document.getElementById('order-overlay').style.display = 'block';
-    document.getElementById('order-wrapper').style.display = 'block';
-    document.body.style.overflow = 'hidden';
-}
-
-function closeOrderForm() {
-    const ov = document.getElementById('order-overlay');
-    const wr = document.getElementById('order-wrapper');
-    if (!ov || ov.style.display === 'none') return;
-    ov.style.display = 'none';
-    wr.style.display = 'none';
-    document.body.style.overflow = '';
-    fixedComboData = null;
-    const comboIdInput = document.getElementById('f-combo_id');
-    if (comboIdInput) comboIdInput.value = '';
-    resetBdAddress();
-}
-
-function clearOrderErrors() {
-    ['full_name','mobile_number','alternative_number',
-     'bd_division_id','bd_district_id',
-     'full_address',
-     'delivery_zone_id','delivery_location_id',
-     'items','payment_method','sender_number','transaction_id','paid_amount','payment_screenshot'].forEach(f => {
-        const el = document.getElementById('err-' + f);
-        if (el) { el.textContent = ''; el.classList.add('hidden'); }
-    });
-    const ge = document.getElementById('order-general-error');
-    if (ge) ge.classList.add('hidden');
-}
-
-// ── Delivery Zone + Location ──────────────────────────────────────────────
-let selectedZoneId       = null;
-let selectedLocationId   = null;
-let currentZoneLocations = [];
-
-const ZONE_CARD_DEFAULT  = 'border-2 border-green-200 rounded-xl px-3 py-3 text-center transition-colors bg-white hover:border-[#14532d]';
-const ZONE_CARD_SELECTED = 'border-2 border-[#14532d] rounded-xl px-3 py-3 text-center transition-colors bg-green-50';
-const LOC_CARD_DEFAULT   = 'border border-green-200 rounded-xl px-4 py-2.5 flex justify-between items-center transition-colors bg-white hover:border-[#14532d]';
-const LOC_CARD_SELECTED  = 'border border-[#14532d] rounded-xl px-4 py-2.5 flex justify-between items-center transition-colors bg-green-50';
-
-// ── BD Address Autofill ───────────────────────────────────────────────────
-let bdDivisionId        = null;
-let bdDistrictId        = null;
-
-const ADDR_PLACEHOLDERS = {
-    division: 'বিভাগ বেছে নিন',
-    district: 'জেলা বেছে নিন',
-};
-
-function resetBdAddress() {
-    bdDivisionId = bdDistrictId = null;
-
-    ['division', 'district'].forEach(t => {
-        const display = document.getElementById(t + '-display');
-        const hidden  = document.getElementById('f-bd_' + t + '_id');
-        const section = document.getElementById(t + '-section');
-        const search  = document.getElementById(t + '-search');
-        const list    = document.getElementById(t + '-list');
-        const wrap    = document.getElementById(t + '-wrap');
-
-        if (display) { display.textContent = ADDR_PLACEHOLDERS[t]; display.className = 'text-gray-400'; }
-        if (hidden)  hidden.value = '';
-        if (section) section.classList.add('hidden');
-        if (search)  search.value = '';
-        if (list)    list.innerHTML = '';
-        if (wrap && t !== 'division') wrap.style.display = 'none';
-    });
-}
-
-function openAddrSection(type) {
-    // Close all sections
-    ['division', 'district'].forEach(t => {
-        const s = document.getElementById(t + '-section');
-        if (s) s.classList.add('hidden');
-    });
-
-    const section = document.getElementById(type + '-section');
-    if (!section) return;
-    section.classList.remove('hidden');
-
-    const search = document.getElementById(type + '-search');
-    if (search) { search.value = ''; search.focus(); }
-    renderAddrList(type, '');
-}
-
-function toggleAddrSection(type) {
-    const section = document.getElementById(type + '-section');
-    if (!section) return;
-    if (section.classList.contains('hidden')) {
-        openAddrSection(type);
-    } else {
-        section.classList.add('hidden');
-    }
-}
-
-function searchAddr(type, query) {
-    renderAddrList(type, query);
-}
-
-function renderAddrList(type, query) {
-    const list = document.getElementById(type + '-list');
-    if (!list) return;
-
-    const q = query.trim().toLowerCase();
-    let items = [];
-
-    if (type === 'division') {
-        items = q ? BD_DIVISIONS.filter(d =>
-            d.name.toLowerCase().includes(q) || d.bn_name.includes(query.trim())
-        ) : BD_DIVISIONS;
-    } else if (type === 'district') {
-        const all = BD_DISTRICTS.filter(d => d.division_id == bdDivisionId);
-        items = q ? all.filter(d =>
-            d.name.toLowerCase().includes(q) || d.bn_name.includes(query.trim())
-        ) : all;
-    }
-
-    if (items.length === 0) {
-        list.innerHTML = '<div class="text-gray-400 text-sm text-center py-3 px-4">পাওয়া যায়নি।</div>';
-        return;
-    }
-
-    list.innerHTML = items.map(item => `
-        <button type="button"
-                data-addr-type="${type}"
-                data-addr-id="${item.id}"
-                data-addr-name="${(item.bn_name || '').replace(/"/g,'&quot;')}"
-                class="addr-opt w-full text-left px-4 py-2.5 text-sm hover:bg-green-50 border-b border-gray-50 last:border-0">
-            <span class="font-medium text-[#14532d]">${item.bn_name}</span>
-            <span class="text-gray-400 text-[11px] ml-1.5">${item.name}</span>
-        </button>
-    `).join('');
-
-    list.querySelectorAll('.addr-opt').forEach(btn => {
-        btn.addEventListener('click', () => {
-            selectAddr(btn.dataset.addrType, parseInt(btn.dataset.addrId, 10), btn.dataset.addrName);
-        });
-    });
-}
-
-function selectAddr(type, id, displayName) {
-    const display = document.getElementById(type + '-display');
-    const hidden  = document.getElementById('f-bd_' + type + '_id');
-    const section = document.getElementById(type + '-section');
-
-    if (display) { display.textContent = displayName; display.className = 'text-[#14532d] font-medium text-sm'; }
-    if (hidden)  hidden.value = id;
-    if (section) section.classList.add('hidden');
-
-    // Clear error
-    const errEl = document.getElementById('err-bd_' + type + '_id');
-    if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
-
-    if (type === 'division') {
-        bdDivisionId = id;
-        // Reset downstream
-        bdDistrictId = null;
-        ['district'].forEach(t => {
-            const d = document.getElementById(t + '-display');
-            const h = document.getElementById('f-bd_' + t + '_id');
-            const s = document.getElementById(t + '-section');
-            const sr = document.getElementById(t + '-search');
-            const l = document.getElementById(t + '-list');
-            const w = document.getElementById(t + '-wrap');
-            if (d) { d.textContent = ADDR_PLACEHOLDERS[t]; d.className = 'text-gray-400'; }
-            if (h) h.value = '';
-            if (s) s.classList.add('hidden');
-            if (sr) sr.value = '';
-            if (l) l.innerHTML = '';
-            if (w) w.style.display = 'none';
-        });
-        // Show and auto-open district
-        const dw = document.getElementById('district-wrap');
-        if (dw) dw.style.display = 'block';
-        openAddrSection('district');
-
-    } else if (type === 'district') {
-        bdDistrictId = id;
-    }
-}
-
 function getOrderSubtotal() {
     if (fixedComboData) return fixedComboData.sell_price;
     return comboItems.reduce((s, x) => s + x.price * comboQty(x), 0);
 }
-
-function calcDeliveryCharge(zone, location) {
-    if (!zone || !location) return 0;
-    const sub = getOrderSubtotal();
-    if (zone.free_delivery_minimum_amount !== null && sub >= zone.free_delivery_minimum_amount) {
-        return 0;
-    }
-    return location.delivery_charge !== null ? location.delivery_charge : zone.delivery_charge;
-}
-
-function onZoneSelect(zoneId) {
-    selectedZoneId     = zoneId;
-    selectedLocationId = null;
-    currentZoneLocations = [];
-
-    // Update zone card styles
-    DELIVERY_ZONES.forEach(z => {
-        const d = document.getElementById('zone-display-' + z.id);
-        if (d) d.className = z.id === zoneId ? ZONE_CARD_SELECTED : ZONE_CARD_DEFAULT;
-    });
-
-    // Set hidden zone input
-    const zInput = document.getElementById('f-delivery_zone_id');
-    if (zInput) zInput.value = zoneId;
-
-    // Clear location selection
-    const lInput = document.getElementById('f-delivery_location_id');
-    if (lInput) lInput.value = '';
-
-    // Reset search
-    const search = document.getElementById('location-search');
-    if (search) search.value = '';
-
-    // Load this zone's locations
-    const zone = DELIVERY_ZONES.find(z => z.id === zoneId);
-    currentZoneLocations = zone ? zone.locations : [];
-
-    // Render locations
-    renderLocations('');
-
-    // Show location section
-    const locSec = document.getElementById('location-section');
-    if (locSec) locSec.style.display = 'block';
-
-    // Reset delivery display
-    const delivEl = document.getElementById('order-delivery-display');
-    if (delivEl) { delivEl.textContent = 'এলাকা বেছে নিন'; delivEl.className = 'text-gray-400 italic'; }
-
-    // Update total (no delivery yet)
-    const tel = document.getElementById('order-total-display');
-    if (tel) tel.textContent = '৳' + fmt(getOrderSubtotal() + PACKAGING_COST);
-}
-
-function filterLocations(query) {
-    renderLocations(query.trim().toLowerCase());
-}
-
-function renderLocations(query) {
-    const list = document.getElementById('location-list');
-    if (!list) return;
-
-    const filtered = query
-        ? currentZoneLocations.filter(l =>
-            l.location_name.toLowerCase().includes(query) ||
-            (l.keywords && l.keywords.toLowerCase().includes(query))
-          )
-        : currentZoneLocations;
-
-    if (filtered.length === 0) {
-        list.innerHTML = '<p class="text-gray-400 text-sm text-center py-3">কোনো এলাকা পাওয়া যায়নি।</p>';
-        return;
-    }
-
-    const zone = DELIVERY_ZONES.find(z => z.id === selectedZoneId);
-    list.innerHTML = filtered.map(l => {
-        const charge = l.delivery_charge !== null ? l.delivery_charge : (zone ? zone.delivery_charge : 0);
-        const isSelected = l.id === selectedLocationId;
-        return `<label class="block cursor-pointer">
-            <input type="radio" name="_location_radio" value="${l.id}" class="sr-only"
-                   onchange="onLocationSelect(${l.id})"${isSelected ? ' checked' : ''}>
-            <div id="loc-display-${l.id}" class="${isSelected ? LOC_CARD_SELECTED : LOC_CARD_DEFAULT}">
-                <span class="text-sm font-medium text-[#14532d]">${l.location_name}</span>
-                <span class="text-xs text-gray-400 shrink-0">৳${fmt(charge)}</span>
-            </div>
-        </label>`;
-    }).join('');
-}
-
-function onLocationSelect(locationId) {
-    selectedLocationId = locationId;
-
-    // Set hidden location input
-    const lInput = document.getElementById('f-delivery_location_id');
-    if (lInput) lInput.value = locationId;
-
-    // Update card styles in current render
-    currentZoneLocations.forEach(l => {
-        const d = document.getElementById('loc-display-' + l.id);
-        if (d) d.className = l.id === locationId ? LOC_CARD_SELECTED : LOC_CARD_DEFAULT;
-    });
-
-    // Calculate charge
-    const zone     = DELIVERY_ZONES.find(z => z.id === selectedZoneId);
-    const location = currentZoneLocations.find(l => l.id === locationId);
-    const charge   = calcDeliveryCharge(zone, location);
-
-    // Update delivery display
-    const delivEl = document.getElementById('order-delivery-display');
-    if (delivEl) {
-        const isFree = zone && zone.free_delivery_minimum_amount !== null && getOrderSubtotal() >= zone.free_delivery_minimum_amount;
-        if (isFree) {
-            delivEl.textContent = 'বিনামূল্যে ডেলিভারি!';
-            delivEl.className   = 'text-green-600 font-semibold';
-        } else {
-            delivEl.textContent = '৳' + fmt(charge);
-            delivEl.className   = '';
-        }
-    }
-
-    // Update grand total
-    const grand = getOrderSubtotal() + PACKAGING_COST + charge;
-    const tel   = document.getElementById('order-total-display');
-    if (tel) tel.textContent = '৳' + fmt(grand);
-}
-
-// ── Payment Screenshot ────────────────────────────────────────────────────
-function onScreenshotChange(input) {
-    const label = document.getElementById('screenshot-label-text');
-    if (!label) return;
-    const err = document.getElementById('err-payment_screenshot');
-    // The browser resize (image-resize.js) runs first; check the size only on the final file.
-    if (input.hasAttribute('data-resize') && !input.dataset.msResized) {
-        label.textContent = 'ছবি ছোট করা হচ্ছে…';
-        return;
-    }
-    if (err) { err.textContent = ''; err.classList.add('hidden'); }
-    if (input.files && input.files[0]) {
-        const f = input.files[0];
-        if (f.size > 2 * 1024 * 1024) {
-            const err = document.getElementById('err-payment_screenshot');
-            if (err) { err.textContent = 'ফাইলের সাইজ ২ MB-এর বেশি হওয়া যাবে না।'; err.classList.remove('hidden'); }
-            input.value = '';
-            label.textContent = 'ছবি বেছে নিন (JPG, PNG, WebP • সর্বোচ্চ ২ MB)';
-            return;
-        }
-        label.textContent = '✓ ' + f.name;
-    } else {
-        label.textContent = 'ছবি বেছে নিন (JPG, PNG, WebP • সর্বোচ্চ ২ MB)';
-    }
-}
-
-// ── Payment Method UI ─────────────────────────────────────────────────────
-const PM_LABELS = {
-    cash_on_delivery: '💵 ক্যাশ অন ডেলিভারি',
-    bkash:            '🔴 বিকাশ',
-    rocket:           '🟣 রকেট',
-    nagad:            '🟠 নগদ',
-};
-const PM_NAMES = {
-    cash_on_delivery: 'ক্যাশ অন ডেলিভারি',
-    bkash:            'বিকাশ',
-    rocket:           'রকেট',
-    nagad:            'নগদ',
-};
-const MANUAL_METHODS = ['bkash', 'rocket', 'nagad'];
-
-function initPaymentMethods() {
-    const grid    = document.getElementById('payment-method-grid');
-    const methods = PAYMENT_SETTINGS.enabled_methods || ['cash_on_delivery'];
-    if (!grid) return;
-
-    grid.innerHTML = methods.map(m => `
-        <label for="pm-${m}" class="block cursor-pointer">
-            <input type="radio" name="payment_method" id="pm-${m}" value="${m}" class="sr-only"
-                   onchange="onPaymentMethodChange('${m}')">
-            <div id="pm-display-${m}"
-                 class="border-2 border-green-200 rounded-xl px-3 py-2.5 text-center text-xs font-semibold text-[#14532d] bg-white hover:border-[#14532d] transition-colors">
-                ${PM_LABELS[m] || m}
-            </div>
-        </label>
-    `).join('');
-
-    // Auto-select if only one method available
-    if (methods.length === 1) {
-        const radio = document.getElementById('pm-' + methods[0]);
-        if (radio) { radio.checked = true; onPaymentMethodChange(methods[0]); }
-    }
-}
-
-function onPaymentMethodChange(method) {
-    // Update header subtitle
-    const hdr = document.getElementById('order-hdr-payment-method');
-    if (hdr) hdr.textContent = PM_NAMES[method] || method;
-
-    // Update button styles
-    const methods = PAYMENT_SETTINGS.enabled_methods || ['cash_on_delivery'];
-    methods.forEach(m => {
-        const d = document.getElementById('pm-display-' + m);
-        if (!d) return;
-        if (m === method) {
-            d.style.background   = '#14532d';
-            d.style.borderColor  = '#14532d';
-            d.style.color        = '#fef9ee';
-        } else {
-            d.style.background   = '';
-            d.style.borderColor  = '';
-            d.style.color        = '';
-        }
-    });
-
-    const isManual   = MANUAL_METHODS.includes(method);
-    const infoPanel  = document.getElementById('payment-info-panel');
-    const txFields   = document.getElementById('payment-tx-fields');
-    const numEl      = document.getElementById('payment-info-number');
-    const instEl     = document.getElementById('payment-info-instruction');
-
-    if (isManual) {
-        const numbers = { bkash: PAYMENT_SETTINGS.bkash_number, rocket: PAYMENT_SETTINGS.rocket_number, nagad: PAYMENT_SETTINGS.nagad_number };
-        const num = numbers[method];
-        if (numEl) numEl.textContent = num ? (PM_NAMES[method] + ' নম্বর: ' + num) : (PM_NAMES[method] + ' নম্বরে পাঠান');
-        if (instEl) instEl.textContent = PAYMENT_SETTINGS.payment_instruction || '';
-        if (infoPanel) infoPanel.style.display = 'block';
-        if (txFields)  txFields.style.display  = 'block';
-    } else {
-        if (infoPanel) infoPanel.style.display = 'none';
-        if (txFields)  txFields.style.display  = 'none';
-    }
-}
-
-function populateOrderItems() {
-    const container = document.getElementById('order-items-hidden');
-    if (!container) return;
-    container.innerHTML = comboItems.map((item, i) =>
-        `<input type="hidden" name="items[${i}][price_id]" value="${item.priceId}">` +
-        `<input type="hidden" name="items[${i}][qty]" value="${comboQty(item)}">`
-    ).join('');
-}
-
-// Order form submit (AJAX — preserves combo state on validation error)
-document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('order-overlay')?.addEventListener('click', closeOrderForm);
-
-    const form = document.getElementById('order-form');
-    if (!form) return;
-
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        clearOrderErrors();
-
-        if (!fixedComboData && comboItems.length === 0) {
-            const el = document.getElementById('err-items');
-            if (el) { el.textContent = 'কমপক্ষে একটি পণ্য যোগ করুন।'; el.classList.remove('hidden'); }
-            return;
-        }
-
-        // Validate BD address
-        if (!bdDivisionId) {
-            const el = document.getElementById('err-bd_division_id');
-            if (el) { el.textContent = 'বিভাগ বেছে নিন।'; el.classList.remove('hidden'); }
-            document.getElementById('division-btn')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            return;
-        }
-        if (!bdDistrictId) {
-            const el = document.getElementById('err-bd_district_id');
-            if (el) { el.textContent = 'জেলা বেছে নিন।'; el.classList.remove('hidden'); }
-            return;
-        }
-
-        // Validate zone + location selected
-        if (!selectedZoneId) {
-            const zErr = document.getElementById('err-delivery_zone_id');
-            if (zErr) { zErr.textContent = 'ডেলিভারি জোন বেছে নিন।'; zErr.classList.remove('hidden'); }
-            return;
-        }
-        if (!selectedLocationId) {
-            const lErr = document.getElementById('err-delivery_location_id');
-            if (lErr) { lErr.textContent = 'ডেলিভারি এলাকা বেছে নিন।'; lErr.classList.remove('hidden'); }
-            return;
-        }
-
-        // Validate payment method selected
-        const selectedMethod = form.querySelector('input[name="payment_method"]:checked');
-        if (!selectedMethod) {
-            const pmErr = document.getElementById('err-payment_method');
-            if (pmErr) { pmErr.textContent = 'একটি পেমেন্ট পদ্ধতি বেছে নিন।'; pmErr.classList.remove('hidden'); }
-            return;
-        }
-
-        if (fixedComboData) {
-            const ci = document.getElementById('f-combo_id');
-            if (ci) ci.value = fixedComboData.id;
-            document.getElementById('order-items-hidden').innerHTML = '';
-        } else {
-            populateOrderItems();
-        }
-
-        const btn = document.getElementById('order-submit-btn');
-        btn.disabled    = true;
-        btn.textContent = 'প্রসেস হচ্ছে...';
-
-        try {
-            const res  = await fetch(form.action, {
-                method:  'POST',
-                headers: {
-                    'Accept':         'application/json',
-                    'X-CSRF-TOKEN':   document.querySelector('meta[name="csrf-token"]').content,
-                },
-                body: new FormData(form),
-            });
-
-            const data = await res.json();
-
-            if (res.ok && data.success) {
-                window.location.href = data.redirect;
-                return;
-            }
-
-            // Validation errors (HTTP 422)
-            if (data.errors) {
-                Object.entries(data.errors).forEach(([key, msgs]) => {
-                    const baseKey = key.split('.')[0];
-                    const el = document.getElementById('err-' + baseKey);
-                    if (el) { el.textContent = msgs[0]; el.classList.remove('hidden'); }
-                });
-            } else if (data.message) {
-                const ge = document.getElementById('order-general-error');
-                const gt = document.getElementById('order-general-error-text');
-                if (ge && gt) { gt.textContent = data.message; ge.classList.remove('hidden'); }
-            }
-        } catch (_) {
-            const ge = document.getElementById('order-general-error');
-            const gt = document.getElementById('order-general-error-text');
-            if (ge && gt) { gt.textContent = 'নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।'; ge.classList.remove('hidden'); }
-        }
-
-        btn.disabled    = false;
-        btn.textContent = 'অর্ডার দিন →';
-    });
-});
 
 function toggleFaq(i) {
     const body = document.getElementById('faq-body-' + i);
@@ -3710,8 +2795,8 @@ function openZoom(modalSlideIndex) {
     if (typeof addToCombo === 'function') addToCombo(pending.productId);
 
     // Buy Now → straight to the order form; Add to Cart → highlight the box.
-    if (pending.buyNow && typeof openOrderForm === 'function') {
-        openOrderForm();
+    if (pending.buyNow && typeof proceedToCheckout === 'function') {
+        proceedToCheckout();
     } else if (typeof goToCombo === 'function') {
         goToCombo(pending.productId);
     }
@@ -3723,8 +2808,15 @@ function openZoom(modalSlideIndex) {
         const imgs = Array.from(el.querySelectorAll('.card-slide'));
         const dots = Array.from(el.querySelectorAll('.card-dot'));
         if (imgs.length <= 1) return;
-        let cur = 0;
+        let cur = 0, near = !('IntersectionObserver' in window);
+        // Later slides download only once the card is on screen.
+        const load = function (img) { if (img && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; } };
+        if (!near) new IntersectionObserver(function (entries) { near = entries[entries.length - 1].isIntersecting; }).observe(el);
         setInterval(function () {
+            if (!near) return;
+            const next = imgs[(cur + 1) % imgs.length];
+            load(next);
+            if (!next.complete) return; // still downloading: keep the current picture
             imgs[cur].style.opacity = '0';
             if (dots[cur]) dots[cur].style.opacity = '.4';
             cur = (cur + 1) % imgs.length;

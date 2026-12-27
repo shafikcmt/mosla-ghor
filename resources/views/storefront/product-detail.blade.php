@@ -9,10 +9,12 @@
     $coverChannel = (($wholesaleView ?? false) || $product->isWholesale()) ? 'wholesale' : 'retail';
     $main    = $imgUrl($product->coverImage($coverChannel)) ?: asset('images/product-placeholder.svg');
     $mainAlt = $product->coverImageAlt($coverChannel);
+    $mainSrcset = \App\Support\Thumb::srcset($product->coverImage($coverChannel));
+    $mainThumb  = \App\Support\Thumb::url($product->coverImage($coverChannel), 160) ?: $main;
     $gallery = collect($product->gallery_images ?? [])->map($imgUrl)->filter()->values();
     // Gallery with alt text (custom per image, else "name — ছবি N").
     $galleryItems = collect($product->gallery_images ?? [])->values()
-        ->map(fn ($p, $i) => ['url' => $imgUrl($p), 'alt' => $product->imageAlt($p, $i + 2)])
+        ->map(fn ($p, $i) => ['url' => $imgUrl($p), 'thumb' => \App\Support\Thumb::url($p, 160), 'alt' => $product->imageAlt($p, $i + 2)])
         ->filter(fn ($g) => $g['url'])->values();
 
     // Build a YouTube embed URL from a watch/share link, if present.
@@ -203,7 +205,7 @@
     <div>
         <div class="product-detail-frame rounded-xl overflow-hidden border border-gray-100 bg-gray-50 aspect-square">
             <button type="button" id="pd-image-pane" class="product-image-stage pd-pane" data-product-image-stage aria-label="Open product image viewer">
-            <img id="pd-main-image" src="{{ $main }}" alt="{{ $mainAlt }}"
+            <img id="pd-main-image" src="{{ $main }}" @if($mainSrcset) srcset="{{ $mainSrcset }}" sizes="(max-width: 1023px) 92vw, 520px" @endif alt="{{ $mainAlt }}" fetchpriority="high"
                  class="product-detail-artwork">
             </button>
             @if($youtubeEmbed)
@@ -223,12 +225,12 @@
         <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" data-product-thumbnail="{{ $main }}" aria-label="Show main product image" aria-pressed="true"
                     class="pd-thumb active w-16 h-16 rounded-lg overflow-hidden border-2 border-transparent">
-                <img src="{{ $main }}" alt="{{ $mainAlt }}" class="w-full h-full product-artwork" loading="lazy" decoding="async">
+                <img src="{{ $mainThumb }}" alt="{{ $mainAlt }}" class="w-full h-full product-artwork" loading="lazy" decoding="async">
             </button>
             @foreach($galleryItems as $g)
             <button type="button" data-product-thumbnail="{{ $g['url'] }}" data-product-alt="{{ $g['alt'] }}" aria-label="Show product image {{ $loop->iteration + 1 }}" aria-pressed="false"
                     class="pd-thumb w-16 h-16 rounded-lg overflow-hidden border-2 border-transparent">
-                <img src="{{ $g['url'] }}" alt="{{ $g['alt'] }}" class="w-full h-full product-artwork" loading="lazy" decoding="async">
+                <img src="{{ $g['thumb'] }}" alt="{{ $g['alt'] }}" class="w-full h-full product-artwork" loading="lazy" decoding="async">
             </button>
             @endforeach
             @if($youtubeEmbed)
@@ -285,10 +287,9 @@
         <a href="#pd-tabs" onclick="pdShowTab('desc')" class="inline-block text-xs font-semibold text-[#14532d] mt-2 hover:underline">বিস্তারিত বিবরণ দেখুন ↓</a>
         @endif
 
-        @if($product->brand || $product->unit)
+        @if($product->brand)
         <dl class="mt-4 grid grid-cols-2 gap-y-1.5 text-sm">
-            @if($product->brand)<dt class="text-gray-400">ব্র্যান্ড</dt><dd class="text-gray-700 font-medium">{{ $product->brand }}</dd>@endif
-            @if($product->unit)<dt class="text-gray-400">একক</dt><dd class="text-gray-700 font-medium">{{ $product->unit }}</dd>@endif
+            <dt class="text-gray-400">ব্র্যান্ড</dt><dd class="text-gray-700 font-medium">{{ $product->brand }}</dd>
         </dl>
         @endif
 
@@ -332,6 +333,8 @@
                 <div id="pd-sel-price" class="text-[#d97706] font-serif-bn text-3xl font-bold leading-none">৳{{ number_format($retailPacks->first()->final_price, 0) }}</div>
                 <div id="pd-unit-note" class="text-xs text-gray-400 pb-0.5 hidden"></div>
             </div>
+
+            @include('partials.storefront.delivery-info')
 
             <h2 class="text-sm font-semibold text-gray-700 mt-5 mb-2">প্যাক / ওজন</h2>
             <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -639,7 +642,7 @@
 @if($pdHasDesc)
 <div id="pd-panel-desc" data-pd-panel="desc" class="mt-4 bg-white rounded-2xl border border-gray-100 shadow-sm p-5 sm:p-8">
     <h2 class="text-base font-bold text-gray-800 inline-block border-b-2 border-[#c9a227] pb-1.5 mb-4">পণ্যের বিস্তারিত</h2>
-    <div class="text-[15px] text-gray-700 leading-7 max-w-none">{!! nl2br(e($product->description)) !!}</div>
+    <div class="pd-prose text-[15px] text-gray-700 leading-7 max-w-none">{!! $product->descriptionHtml() !!}</div>
 </div>
 @endif
 
@@ -757,7 +760,7 @@
     <div class="flex gap-4 overflow-x-auto pb-3" style="scroll-snap-type: x mandatory;">
         @foreach($relatedProducts as $rp)
         @php
-            $rpImg = $imgUrl($rp->coverImage($relatedWholesale ? 'wholesale' : 'retail')) ?: asset('images/product-placeholder.svg');
+            $rpImg = \App\Support\Thumb::url($rp->coverImage($relatedWholesale ? 'wholesale' : 'retail'), 480) ?: asset('images/product-placeholder.svg');
             $rpUrl = $relatedWholesale
                 ? route('customer.wholesale.products.show', $rp->slug)
                 : route('products.show', $rp->slug);
@@ -827,7 +830,7 @@
     function pdShowImage(src, btn) {
         pdHideAllPanes();
         const img = document.getElementById('pd-main-image');
-        img.src = src; document.getElementById('pd-image-pane').classList.remove('hidden');
+        img.removeAttribute('srcset'); img.src = src; document.getElementById('pd-image-pane').classList.remove('hidden');
         pdSetActiveThumb(btn);
     }
     function pdShowPane(id, btn) {
@@ -878,6 +881,7 @@
         if (img) {
             pdHideAllPanes();
             document.getElementById('pd-image-pane').classList.remove('hidden');
+            img.removeAttribute('srcset');
             img.src = btn.dataset.image ? btn.dataset.image : pdMainDefaultSrc;
             pdSetActiveThumb(null);
         }

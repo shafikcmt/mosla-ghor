@@ -139,6 +139,7 @@
         [
             'label' => 'সেটিংস', 'icon' => $icons['gear'],
             'items' => [
+                ['label' => 'চেকআউট ও স্টোর তথ্য', 'route' => 'admin.store-settings.index', 'active' => 'admin.store-settings.*'],
                 ['label' => 'পেমেন্ট সেটিং',  'route' => 'admin.payment-settings.index',  'active' => 'admin.payment-settings.*'],
                 ['label' => 'ডেলিভারি সেটিং',  'route' => 'admin.delivery-settings.index', 'active' => 'admin.delivery-settings.*'],
                 ['label' => 'জেনারেল সেটিং',   'route' => 'admin.general-settings.index',   'active' => 'admin.general-settings.*'],

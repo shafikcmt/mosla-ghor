@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\BdDistrict;
 use App\Models\BdDivision;
 use App\Models\CustomerAddress;
+use App\Models\DeliverySetting;
 use App\Models\DeliveryZone;
 use App\Models\PaymentSetting;
 use App\Models\User;
 use App\Services\CheckoutException;
 use App\Services\CheckoutService;
 use App\Support\Phone;
+use App\Support\StoreSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -58,6 +60,9 @@ class CheckoutController extends Controller
             'combo_id'   => $comboId,
             'price_ids'  => $priceIds,
             'address_id' => session('checkout.address_id'),
+            // Keep what the visitor already typed when they change the cart.
+            'guest_address' => session('checkout.guest_address'),
+            'order_note'    => session('checkout.order_note'),
         ]]);
 
         // Guest checkout off: the cart is now safe in the session; sign in (or register) and land on Review.
@@ -95,7 +100,7 @@ class CheckoutController extends Controller
             try {
                 $charge = $this->checkout->resolveCharge(
                     (int) $address->delivery_zone_id,
-                    (int) $address->delivery_location_id,
+                    $address->delivery_location_id ? (int) $address->delivery_location_id : null,
                     $resolved['subtotal']
                 );
             } catch (CheckoutException) {
@@ -112,11 +117,17 @@ class CheckoutController extends Controller
             'savedAddresses' => $savedAddresses,
             'charge'         => $charge,
             'packaging'      => $charge['packaging'] ?? 0,
+            'packagingCost'  => (float) \App\Models\PriceSetting::current()->default_packaging_cost,
             'activeZones'    => $activeZones,
+            'minimumOrder'   => empty($cart['combo_id']) ? (float) \App\Models\PriceSetting::current()->minimum_order_amount : 0.0,
             'zonesForJs'     => $this->zonesForJs($activeZones),
             'bdDivisions'    => BdDivision::where('is_active', true)->orderBy('bn_name')->get(['id', 'bn_name']),
             'bdDistricts'    => BdDistrict::where('is_active', true)->orderBy('bn_name')->get(['id', 'division_id', 'bn_name']),
             'prefill'        => $this->addressPrefill(),
+            'askRegion'      => StoreSettings::askRegion(),
+            'askLocation'    => StoreSettings::askLocation(),
+            'orderNote'      => (string) session('checkout.order_note'),
+            'deliveryNote'   => trim((string) DeliverySetting::current()->delivery_note),
         ]);
     }
 
@@ -138,6 +149,7 @@ class CheckoutController extends Controller
     /** Save a new address (logged-in → DB; guest → session) and return to Review. */
     public function storeAddress(Request $request)
     {
+        $askRegion = StoreSettings::askRegion();
         // Accept 017…/+88017…/88017… and store the canonical local form.
         $request->merge(['phone' => Phone::normalize($request->input('phone')) ?? $request->input('phone')]);
 
@@ -145,13 +157,14 @@ class CheckoutController extends Controller
             'name'                 => ['required', 'string', 'max:100'],
             'phone'                => ['required', 'string', 'regex:/^01[3-9]\d{8}$/'],
             'full_address'         => ['required', 'string', 'max:500'],
-            'bd_division_id'       => ['required', 'integer', 'exists:bd_divisions,id'],
-            'bd_district_id'       => ['required', 'integer', 'exists:bd_districts,id'],
+            'bd_division_id'       => [$askRegion ? 'required' : 'nullable', 'integer', 'exists:bd_divisions,id'],
+            'bd_district_id'       => [$askRegion ? 'required' : 'nullable', 'required_with:bd_division_id', 'integer', 'exists:bd_districts,id'],
             'bd_upazila_id'        => ['nullable', 'integer', 'exists:bd_upazilas,id'],
             'bd_union_id'          => ['nullable', 'integer', 'exists:bd_unions,id'],
             'delivery_zone_id'     => ['required', 'integer', 'exists:delivery_zones,id'],
-            'delivery_location_id' => ['required', 'integer', 'exists:delivery_locations,id'],
+            'delivery_location_id' => [StoreSettings::askLocation() ? 'required' : 'nullable', 'integer', 'exists:delivery_locations,id'],
             'label'                => ['nullable', 'string', 'max:50'],
+            'order_note'           => ['nullable', 'string', 'max:500'],
         ], [
             'name.required'                 => 'নাম লিখুন।',
             'phone.required'                => 'ফোন নম্বর দিন।',
@@ -165,12 +178,14 @@ class CheckoutController extends Controller
 
         // Verify hierarchy + zone/location, capture region names for display.
         try {
-            $bd   = $this->checkout->verifyBdHierarchy(
-                (int) $data['bd_division_id'], (int) $data['bd_district_id'],
-                $data['bd_upazila_id'] ?? null, $data['bd_union_id'] ?? null
-            );
+            $bd = empty($data['bd_division_id'])
+                ? ['division' => null, 'district' => null, 'upazila' => null, 'union' => null]
+                : $this->checkout->verifyBdHierarchy(
+                    (int) $data['bd_division_id'], (int) $data['bd_district_id'],
+                    $data['bd_upazila_id'] ?? null, $data['bd_union_id'] ?? null
+                );
             $zoneInfo = $this->checkout->resolveCharge(
-                (int) $data['delivery_zone_id'], (int) $data['delivery_location_id'], 0
+                (int) $data['delivery_zone_id'], ! empty($data['delivery_location_id']) ? (int) $data['delivery_location_id'] : null, 0
             );
         } catch (CheckoutException $e) {
             return back()->withInput()->withErrors([$e->field => $e->getMessage()]);
@@ -181,15 +196,15 @@ class CheckoutController extends Controller
             'name'                 => $data['name'],
             'phone'                => $data['phone'],
             'full_address'         => $data['full_address'],
-            'division_name'        => $bd['division']->bn_name,
-            'district_name'        => $bd['district']->bn_name,
+            'division_name'        => $bd['division']?->bn_name,
+            'district_name'        => $bd['district']?->bn_name,
             'upazila_name'         => $bd['upazila']?->bn_name,
             'union_name'           => $bd['union']?->bn_name,
             'delivery_zone_id'     => $zoneInfo['zone']->id,
-            'delivery_location_id' => $zoneInfo['location']->id,
+            'delivery_location_id' => $zoneInfo['location']?->id,
             'delivery_area'        => $zoneInfo['zone']->zone_type,
-            'bd_division_id'       => $bd['division']->id,
-            'bd_district_id'       => $bd['district']->id,
+            'bd_division_id'       => $bd['division']?->id,
+            'bd_district_id'       => $bd['district']?->id,
             'bd_upazila_id'        => $bd['upazila']?->id,
             'bd_union_id'          => $bd['union']?->id,
         ];
@@ -213,7 +228,13 @@ class CheckoutController extends Controller
             session(['checkout.guest_address' => $payload]);
         }
 
-        return redirect()->route('checkout.review')->with('success', 'ঠিকানা সংরক্ষণ করা হয়েছে।');
+        if ($request->has('order_note')) {
+            session(['checkout.order_note' => $data['order_note'] ?? null]);
+        }
+
+        // Straight on to payment: one page less between the form and the order.
+        return redirect()->route(empty(session('checkout.price_ids')) && empty(session('checkout.combo_id'))
+            ? 'checkout.review' : 'checkout.payment');
     }
 
     /** Pick a different saved address (logged-in only). */
@@ -246,11 +267,15 @@ class CheckoutController extends Controller
         try {
             $charge = $this->checkout->resolveCharge(
                 (int) $address->delivery_zone_id,
-                (int) $address->delivery_location_id,
+                $address->delivery_location_id ? (int) $address->delivery_location_id : null,
                 $resolved['subtotal']
             );
         } catch (CheckoutException $e) {
             return redirect()->route('checkout.review')->with('error', $e->getMessage());
+        }
+
+        if (CheckoutService::minimumShortfall($resolved['subtotal'], $charge['delivery_charge'], ! empty($cart['combo_id'])) > 0) {
+            return redirect()->route('checkout.review'); // the notice there says how much is missing
         }
 
         $settings        = PaymentSetting::current();
@@ -268,6 +293,9 @@ class CheckoutController extends Controller
             'instantDiscount' => $instantDiscount,
             'address'         => $address,
             'settings'        => $settings,
+            'zone'            => $charge['zone'],
+            'freeFrom'        => $charge['zone']->freeDeliveryFrom(),
+            'orderNote'       => (string) session('checkout.order_note'),
         ]);
     }
 
@@ -290,6 +318,7 @@ class CheckoutController extends Controller
             'id'              => $z->id,
             'zone_name'       => $z->zone_name,
             'delivery_charge' => (float) $z->delivery_charge,
+            'free_from'       => $z->freeDeliveryFrom(),
             'locations'       => $z->activeLocations->map(fn($l) => [
                 'id'              => $l->id,
                 'location_name'   => $l->location_name,

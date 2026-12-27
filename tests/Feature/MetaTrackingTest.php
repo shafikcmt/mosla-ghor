@@ -415,11 +415,13 @@ JS;
             click('https://wa.me/8801700000000?text=hi');
             click('https://wa.me/8801700000000?text=hi');   // immediate double click → one
             click('tel:+8801700000000');
+            click('https://m.me/MoslaMartBD');
+            click('https://www.facebook.com/MoslaMartBD');  // page link, not a chat → none
             click('https://example.com/about');             // ordinary link → none
         ");
         $contact = array_values(array_filter($js['calls'], fn ($c) => $c[2] === 'Contact'));
-        $this->assertSame(['whatsapp', 'phone'], array_map(fn ($c) => $c[3]['contact_method'], $contact));
-        $this->assertCount(2, $js['fetches']);
+        $this->assertSame(['whatsapp', 'phone', 'messenger'], array_map(fn ($c) => $c[3]['contact_method'], $contact));
+        $this->assertCount(3, $js['fetches']);
         $this->assertSame($contact[0][4]['eventID'], $js['fetches'][0]['body']['event_id']);
         $this->assertSame('phone', $js['fetches'][1]['body']['method']);
 
@@ -436,8 +438,9 @@ JS;
         $this->assertSame('ct-abcdef123456', $e['event_id']);
         $this->assertSame(['contact_method' => 'whatsapp'], $e['custom_data']);
 
+        $this->postJson('/meta/contact', ['event_id' => 'ct-abcdef123457', 'method' => 'messenger'])->assertNoContent();
         $this->postJson('/meta/contact', ['event_id' => 'ct-abcdef123456', 'method' => 'email'])->assertStatus(422);
-        $this->assertCount(1, $this->sent('Contact'));
+        $this->assertCount(2, $this->sent('Contact'));
     }
 
     // ── Wishlist ────────────────────────────────────────────────────────────

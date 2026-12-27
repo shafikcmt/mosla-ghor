@@ -16,6 +16,7 @@ class PaymentSetting extends Model
         'rocket_enabled',
         'nagad_enabled',
         'instant_payment_enabled',
+        'instant_discount_enabled',
         'instant_discount_type',
         'instant_discount_value',
         'instant_min_order_amount',
@@ -29,6 +30,7 @@ class PaymentSetting extends Model
         'rocket_enabled'           => 'boolean',
         'nagad_enabled'            => 'boolean',
         'instant_payment_enabled'  => 'boolean',
+        'instant_discount_enabled' => 'boolean',
         'instant_discount_value'   => 'decimal:2',
         'instant_min_order_amount' => 'decimal:2',
     ];
@@ -56,6 +58,20 @@ class PaymentSetting extends Model
         ]);
     }
 
+    /** Name shown to customers for each method. */
+    public const LABELS = [
+        'cash_on_delivery' => 'ক্যাশ অন ডেলিভারি',
+        'bkash'            => 'বিকাশ (bKash)',
+        'nagad'            => 'নগদ (Nagad)',
+        'rocket'           => 'রকেট (Rocket)',
+    ];
+
+    /** "বিকাশ (bKash) / নগদ (Nagad)": the mobile payments that are switched on. */
+    public function manualMethodNames(): string
+    {
+        return implode(' / ', array_map(fn ($m) => self::LABELS[$m], $this->manualMethods()));
+    }
+
     /** Manual prepaid methods that are enabled (these power "Instant Payment"). */
     public function manualMethods(): array
     {
@@ -75,6 +91,9 @@ class PaymentSetting extends Model
     /** Prepaid discount for a given subtotal (0 if below the optional minimum). */
     public function instantDiscountFor(float $subtotal): float
     {
+        if (! ($this->instant_discount_enabled ?? true)) {
+            return 0.0;
+        }
         if ($this->instant_min_order_amount !== null && $subtotal < (float) $this->instant_min_order_amount) {
             return 0.0;
         }

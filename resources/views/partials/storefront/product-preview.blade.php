@@ -3,7 +3,7 @@
     $previewUrl = $product->publicUrl($previewWholesale ? 'wholesale' : 'retail');
 @endphp
 <article class="hm-product-tile" data-discovery-product="{{ $product->id }}" data-ga-id="{{ $product->id }}" data-ga-name="{{ $product->display_name }}" data-ga-list="{{ $previewWholesale ? 'wholesale_featured' : 'retail_featured' }}" data-channel="{{ $previewMode }}">
-    <a class="hm-tile-image" href="{{ $previewUrl }}"><img class="product-artwork" src="{{ \App\Support\ProductMedia::url($product->coverImage($previewMode)) ?: asset('images/product-placeholder.svg') }}" alt="{{ $product->coverImageAlt($previewMode) }}" loading="lazy" decoding="async" width="400" height="300"></a>
+    <a class="hm-tile-image" href="{{ $previewUrl }}"><img class="product-artwork" src="{{ \App\Support\Thumb::url($product->coverImage($previewMode), 480) ?: asset('images/product-placeholder.svg') }}" alt="{{ $product->coverImageAlt($previewMode) }}" loading="lazy" decoding="async" width="400" height="300"></a>
     <div class="hm-tile-body">
         <span class="hm-channel-label">{{ $previewWholesale ? 'পাইকারি' : 'খুচরা' }}</span>
         <h3><a href="{{ $previewUrl }}">{{ $product->display_name }}</a></h3>

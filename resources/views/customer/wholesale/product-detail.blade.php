@@ -114,8 +114,8 @@
 
         @if($product->description)
         <div class="mt-3">
-            <div id="pd-desc" class="text-sm text-gray-600 leading-relaxed overflow-hidden transition-all" style="max-height: 4.5rem;">
-                {!! nl2br(e($product->description)) !!}
+            <div id="pd-desc" class="pd-prose text-sm text-gray-600 leading-relaxed overflow-hidden transition-all" style="max-height: 4.5rem;">
+                {!! $product->descriptionHtml() !!}
             </div>
             <button type="button" id="pd-desc-toggle" onclick="pdToggleDesc()"
                     class="text-xs font-semibold text-[#14532d] mt-1 hover:underline">আরও পড়ুন ▾</button>

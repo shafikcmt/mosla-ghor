@@ -75,7 +75,7 @@
         <a href="{{ url('/') }}#products"
            class="hidden xl:flex items-center gap-2 w-56 xl:w-72 bg-white/10 hover:bg-white/15 border border-white/15 rounded-full px-4 py-2 text-green-200 text-sm transition-colors shrink-0">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.3-4.3M11 19a8 8 0 110-16 8 8 0 010 16z"/></svg>
-            <span class="truncate">মসলা, চাল, ডাল খুঁজুন…</span>
+            <span class="truncate">{{ \App\Support\StoreSettings::searchPlaceholder() }}</span>
         </a>
 
         {{-- ── Right icon group (cart · account · search · hamburger) ── --}}

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{BdDivision, BdDistrict, Combo, DeliveryZone, Order, PriceSetting, Product, ProductPrice};
+use App\Models\{BdDivision, BdDistrict, Combo, DeliveryZone, Order, PriceSetting, Product, ProductPrice, WebsiteSetting};
 use Tests\TestCase;
 
 class HomepageQuickOrderTest extends TestCase
@@ -39,12 +39,11 @@ class HomepageQuickOrderTest extends TestCase
         return $this->address + ($combo ? ['combo_id' => $this->combo->id] : ['items' => [['price_id' => $this->price->id]]]);
     }
 
-    public function test_homepage_modal_only_exposes_division_and_district(): void
+    public function test_home_has_no_second_order_form_and_sends_buyers_to_checkout(): void
     {
-        $this->get('/')->assertOk()->assertSee('id="order-form"', false)
-            ->assertSee('action="'.route('order.store').'"', false)
-            ->assertSee('id="f-bd_division_id"', false)->assertSee('id="f-bd_district_id"', false)
-            ->assertDontSee('upazila', false)->assertDontSee('union-wrap', false);
+        $this->get('/')->assertOk()->assertDontSee('id="order-form"', false)
+            ->assertDontSee('openOrderForm', false)
+            ->assertSee(json_encode(route('checkout.start')), false);
     }
 
     public function test_retail_and_fixed_combo_accept_missing_and_null_upazila_with_unchanged_totals(): void
@@ -77,6 +76,9 @@ class HomepageQuickOrderTest extends TestCase
 
     public function test_both_payloads_keep_required_fields_and_hierarchy_checks(): void
     {
+        foreach (['checkout_ask_region', 'checkout_ask_location'] as $key) {
+            WebsiteSetting::updateOrCreate(['key' => $key], ['value' => '1']);
+        }
         $other = BdDivision::create(['source_id' => '2', 'name' => 'Other', 'bn_name' => 'Other', 'is_active' => true]);
         foreach ([false, true] as $combo) {
             foreach (['full_name', 'mobile_number', 'bd_division_id', 'bd_district_id', 'full_address', 'delivery_zone_id', 'delivery_location_id'] as $field) {

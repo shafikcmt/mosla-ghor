@@ -52,6 +52,7 @@ class OrderController extends Controller
                 : $request->input('alternative_number'),
         ]);
 
+        $askRegion = \App\Support\StoreSettings::askRegion();
         \App\Support\UploadErrors::guard($request); // a failed screenshot upload → one clear Bangla message (JSON 422)
         $validated = $request->validate([
             'full_name'                => ['required', 'string', 'max:100'],
@@ -60,13 +61,13 @@ class OrderController extends Controller
             'full_address'             => ['required', 'string', 'max:500'],
             'order_note'               => ['nullable', 'string', 'max:500'],
             'customer_email'           => ['nullable', 'email', 'max:150'],
-            'bd_division_id'           => ['required', 'integer', 'exists:bd_divisions,id'],
-            'bd_district_id'           => ['required', 'integer', 'exists:bd_districts,id'],
+            'bd_division_id'           => [$askRegion ? 'required' : 'nullable', 'required_with:bd_district_id', 'integer', 'exists:bd_divisions,id'],
+            'bd_district_id'           => [$askRegion ? 'required' : 'nullable', 'required_with:bd_division_id', 'integer', 'exists:bd_districts,id'],
             'bd_upazila_id'            => ['nullable', 'integer', 'exists:bd_upazilas,id'],
             'bd_union_id'              => ['nullable', 'integer', 'exists:bd_unions,id'],
             'combo_id'                 => ['nullable', 'integer', 'exists:combos,id'],
             'delivery_zone_id'         => ['required', 'integer', 'exists:delivery_zones,id'],
-            'delivery_location_id'     => ['required', 'integer', 'exists:delivery_locations,id'],
+            'delivery_location_id'     => [\App\Support\StoreSettings::askLocation() ? 'required' : 'nullable', 'integer', 'exists:delivery_locations,id'],
             'payment_method'           => ['required', 'string', Rule::in($enabledMethods)],
             'payment_mode'             => ['nullable', Rule::in(['cod', 'instant'])],
             'customer_address_id'      => ['nullable', 'integer', 'exists:customer_addresses,id'],
@@ -88,27 +89,32 @@ class OrderController extends Controller
             'paid_amount.required'         => 'পেমেন্ট করা পরিমাণ দিন।',
             'bd_division_id.required'      => 'বিভাগ বেছে নিন।',
             'bd_district_id.required'      => 'জেলা বেছে নিন।',
+            'full_name.required'           => 'নাম লিখুন।',
+            'mobile_number.required'       => 'মোবাইল নম্বর দিন।',
+            'full_address.required'        => 'পূর্ণ ঠিকানা লিখুন।',
             'items.required'               => 'কমপক্ষে একটি পণ্য যোগ করুন।',
             'items.min'                    => 'কমপক্ষে একটি পণ্য যোগ করুন।',
             'items.max'                    => 'সর্বোচ্চ ২০টি পণ্য যোগ করা যাবে।',
         ] + \App\Support\UploadErrors::imageMessages(['payment_screenshot']), ['payment_screenshot' => 'পেমেন্ট স্ক্রিনশট']);
 
         // ── Verify BD address hierarchy (prevents tampered IDs from DevTools) ────
-        $bdDivision = BdDivision::where('id', (int) $validated['bd_division_id'])
-            ->where('is_active', true)->first();
-        if (! $bdDivision) {
+        // Region is optional unless the checkout asks for it (Admin → চেকআউট ও স্টোর তথ্য).
+        $hasRegion  = ! empty($validated['bd_division_id']);
+        $bdDivision = $hasRegion ? BdDivision::where('id', (int) $validated['bd_division_id'])
+            ->where('is_active', true)->first() : null;
+        if ($hasRegion && ! $bdDivision) {
             return response()->json(['message' => 'বিভাগ পাওয়া যায়নি।', 'errors' => ['bd_division_id' => ['বিভাগ পাওয়া যায়নি।']]], 422);
         }
 
-        $bdDistrict = BdDistrict::where('id', (int) $validated['bd_district_id'])
+        $bdDistrict = $hasRegion ? BdDistrict::where('id', (int) $validated['bd_district_id'])
             ->where('division_id', $bdDivision->id)
-            ->where('is_active', true)->first();
-        if (! $bdDistrict) {
+            ->where('is_active', true)->first() : null;
+        if ($hasRegion && ! $bdDistrict) {
             return response()->json(['message' => 'জেলা পাওয়া যায়নি বা বিভাগের সাথে মিলছে না।', 'errors' => ['bd_district_id' => ['জেলা পাওয়া যায়নি।']]], 422);
         }
 
         $bdUpazila = BdUpazila::where('id', $validated['bd_upazila_id'] ?? null)
-            ->where('district_id', $bdDistrict->id)
+            ->where('district_id', $bdDistrict?->id)
             ->where('is_active', true)->first();
         if (! empty($validated['bd_upazila_id']) && ! $bdUpazila) {
             return response()->json(['message' => 'উপজেলা পাওয়া যায়নি বা জেলার সাথে মিলছে না।', 'errors' => ['bd_upazila_id' => ['উপজেলা পাওয়া যায়নি।']]], 422);
@@ -218,12 +224,13 @@ class OrderController extends Controller
             ], 422);
         }
 
-        $location = DeliveryLocation::where('id', (int) $validated['delivery_location_id'])
+        $hasLocation = ! empty($validated['delivery_location_id']);
+        $location = $hasLocation ? DeliveryLocation::where('id', (int) $validated['delivery_location_id'])
             ->where('zone_id', $zone->id)
             ->where('is_active', true)
-            ->first();
+            ->first() : null;
 
-        if (! $location) {
+        if ($hasLocation && ! $location) {
             return response()->json([
                 'message' => 'ডেলিভারি এলাকা পাওয়া যায়নি বা নিষ্ক্রিয়।',
                 'errors'  => ['delivery_location_id' => ['ডেলিভারি এলাকা পাওয়া যায়নি।']],
@@ -235,13 +242,13 @@ class OrderController extends Controller
         // ── Payment offer (COD vs Instant prepaid discount) ────────────────────
         $paymentMode       = $validated['payment_mode'] ?? null;
         $paymentDiscount   = 0.0;
-        $estimatedDelivery = $paymentSettings->codDeliveryText();
+        $estimatedDelivery = $zone->deliveryTimeText() ?? $paymentSettings->codDeliveryText();
 
         if ($paymentMode === 'instant') {
             if (! $paymentSettings->instantAvailable()) {
                 return response()->json([
-                    'message' => 'Online payment এখন available না। Cash on Delivery ব্যবহার করুন।',
-                    'errors'  => ['payment_method' => ['Online payment এখন available না।']],
+                    'message' => 'মোবাইল পেমেন্ট এখন বন্ধ আছে। ক্যাশ অন ডেলিভারি বেছে নিন।',
+                    'errors'  => ['payment_method' => ['মোবাইল পেমেন্ট এখন বন্ধ আছে।']],
                 ], 422);
             }
             $paymentDiscount   = $paymentSettings->instantDiscountFor($subtotal);
@@ -258,7 +265,7 @@ class OrderController extends Controller
                 ->value('id');
         }
 
-        if (! $isComboOrder && $grandTotal < $minOrderAmount) {
+        if (\App\Services\CheckoutService::minimumShortfall($subtotal, $deliveryCharge, $isComboOrder) > 0) {
             return response()->json([
                 'message' => 'ন্যূনতম অর্ডার পরিমাণ ৳' . number_format($minOrderAmount, 0) . '।',
                 'errors'  => ['items' => ['ন্যূনতম অর্ডার পরিমাণ ৳' . number_format($minOrderAmount, 0) . '। আরো পণ্য যোগ করুন।']],
@@ -314,12 +321,12 @@ class OrderController extends Controller
                     'alternative_number'    => $validated['alternative_number'] ?? null,
                     'full_address'          => $validated['full_address'],
                     'district'              => $zone->zone_name,
-                    'area'                  => $location->location_name,
+                    'area'                  => $location?->location_name ?? '—',
                     'delivery_area'         => $zone->zone_type,
                     'delivery_zone_id'      => $zone->id,
-                    'delivery_location_id'  => $location->id,
+                    'delivery_location_id'  => $location?->id,
                     'delivery_zone_name'    => $zone->zone_name,
-                    'delivery_location_name' => $location->location_name,
+                    'delivery_location_name' => $location?->location_name,
                     'order_note'            => $validated['order_note'] ?? null,
                     'order_type'            => $orderType,
                     'subtotal'              => $subtotal,
@@ -338,12 +345,12 @@ class OrderController extends Controller
                     'order_status'          => 'pending',
                     'accepts_marketing'     => false,
                     'combo_id'              => $orderComboId,
-                    'bd_division_id'        => $bdDivision->id,
-                    'bd_district_id'        => $bdDistrict->id,
+                    'bd_division_id'        => $bdDivision?->id,
+                    'bd_district_id'        => $bdDistrict?->id,
                     'bd_upazila_id'         => $bdUpazila?->id,
                     'bd_union_id'           => $bdUnion?->id,
-                    'division_name'         => $bdDivision->bn_name,
-                    'district_name'         => $bdDistrict->bn_name,
+                    'division_name'         => $bdDivision?->bn_name,
+                    'district_name'         => $bdDistrict?->bn_name,
                     'upazila_name'          => $bdUpazila?->bn_name,
                     'union_name'            => $bdUnion?->bn_name,
                 ]);
@@ -465,14 +472,15 @@ class OrderController extends Controller
     private function upsertCustomer(Order $order, bool $acceptsMarketing): void
     {
         try {
-            $addressData = [
+            // A checkout without region fields must not wipe the region we already know.
+            $addressData = array_filter([
                 'last_division_name' => $order->division_name,
                 'last_district_name' => $order->district_name,
                 'last_upazila_name'  => $order->upazila_name,
                 'last_union_name'    => $order->union_name,
                 'last_full_address'  => $order->full_address,
                 'last_order_at'      => $order->created_at,
-            ];
+            ], fn ($value) => $value !== null);
 
             $existing = Customer::where('mobile_number', $order->mobile_number)->first();
 

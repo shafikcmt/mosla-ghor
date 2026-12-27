@@ -29,25 +29,4 @@ class DeliverySetting extends Model
             'enable_free_delivery' => false,
         ]);
     }
-
-    public function chargeFor(string $area, float $subtotal): float
-    {
-        if ($this->enable_free_delivery
-            && $this->free_delivery_minimum_amount !== null
-            && $subtotal >= (float) $this->free_delivery_minimum_amount
-        ) {
-            return 0.0;
-        }
-
-        return $area === 'inside_dhaka'
-            ? (float) $this->inside_dhaka_charge
-            : (float) $this->outside_dhaka_charge;
-    }
-
-    public function isFreeDeliveryApplicable(float $subtotal): bool
-    {
-        return $this->enable_free_delivery
-            && $this->free_delivery_minimum_amount !== null
-            && $subtotal >= (float) $this->free_delivery_minimum_amount;
-    }
 }

@@ -6,8 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>অর্ডার সম্পন্ন — {{ $siteName }}</title>
     @include('partials.tw3-compat')
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700&family=Noto+Sans+Bengali:wght@300;400;500;600&display=swap" rel="stylesheet">
+    @include('partials.storefront.fonts')
     <style>
         body           { font-family: 'Noto Sans Bengali', sans-serif; background: #fef9ee; }
         .font-serif-bn { font-family: 'Noto Serif Bengali', serif; }
@@ -53,7 +52,7 @@
         $order->upazila_name, $order->union_name,
     ]);
     $whatsappLink = $whatsappNumber
-        ? 'https://wa.me/' . preg_replace('/\D/', '', $whatsappNumber) . '?text=' . rawurlencode('আমার অর্ডার নম্বর: ' . $order->order_number . ' — একটু জানাবেন কি?')
+        ? 'https://wa.me/' . \App\Support\Phone::toWa($whatsappNumber) . '?text=' . rawurlencode('আমার অর্ডার নম্বর: ' . $order->order_number . ' — একটু জানাবেন কি?')
         : null;
 @endphp
 
@@ -224,12 +223,10 @@
                     <span>প্যাকেজিং চার্জ</span>
                     <span>৳{{ number_format($order->packaging_cost, 0) }}</span>
                 </div>
-                @if($order->delivery_charge > 0)
                 <div class="flex justify-between text-sm text-green-400">
                     <span>ডেলিভারি চার্জ</span>
-                    <span>৳{{ number_format($order->delivery_charge, 0) }}</span>
+                    <span>{{ $order->delivery_charge > 0 ? '৳'.number_format($order->delivery_charge, 0) : 'ফ্রি' }}</span>
                 </div>
-                @endif
                 @if($order->cod_charge)
                 <div class="flex justify-between text-sm text-green-400">
                     <span>COD চার্জ</span>
@@ -284,6 +281,11 @@
                     class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-gray-400 text-gray-700 font-semibold px-6 py-3 rounded-full transition-colors shadow-sm text-sm">
                 🖨️ রসিদ প্রিন্ট করুন
             </button>
+
+            <a href="{{ route('track-order') }}?order_number={{ urlencode($order->order_number) }}"
+               class="inline-flex items-center gap-2 bg-white border border-[#14532d] text-[#14532d] font-semibold px-6 py-3 rounded-full transition-colors shadow-sm text-sm">
+                📦 অর্ডার ট্র্যাক করুন
+            </a>
 
             @if($whatsappLink)
             <a href="{{ $whatsappLink }}" target="_blank" rel="noopener"

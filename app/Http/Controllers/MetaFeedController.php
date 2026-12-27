@@ -68,7 +68,7 @@ class MetaFeedController extends Controller
     {
         $variant = $price->variant?->name;
         $title = trim($product->display_name.($variant ? ' ('.$variant.')' : '').' — '.$price->label);
-        $description = trim(strip_tags((string) ($product->short_description ?: $product->description)));
+        $description = \App\Support\ProductText::plain($product->short_description ?: $product->description);
         $description = Str::limit($description !== '' ? $description : $product->display_name, 4900, '');
 
         $fields = [

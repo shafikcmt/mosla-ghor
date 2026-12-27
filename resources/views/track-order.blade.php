@@ -6,22 +6,22 @@
 <div class="w-full max-w-md mx-auto">
     <div class="text-center mb-8">
         <h1 class="text-xl font-bold text-gray-800">অর্ডার ট্র্যাক করুন</h1>
-        <p class="text-gray-500 text-sm mt-1">অর্ডার নম্বর ও মোবাইল নম্বর দিয়ে স্ট্যাটাস জানুন</p>
+        <p class="text-gray-500 text-sm mt-1">{{ $phoneOnly ? 'মোবাইল নম্বর দিলেই অর্ডারের স্ট্যাটাস দেখতে পাবেন' : 'অর্ডার নম্বর ও মোবাইল নম্বর দিয়ে স্ট্যাটাস জানুন' }}</p>
     </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
         <form method="POST" action="{{ route('track-order.submit') }}" class="space-y-4">
             @csrf
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">অর্ডার নম্বর <span class="text-red-500">*</span></label>
-                <input type="text" name="order_number" value="{{ old('order_number', request('order_number')) }}" required
-                       placeholder="MSL-XXXXXXXX-XXXXX"
+                <label class="block text-sm font-medium text-gray-700 mb-1">মোবাইল নম্বর <span class="text-red-500">*</span></label>
+                <input type="tel" inputmode="tel" name="phone" value="{{ old('phone', '') }}" required
+                       placeholder="01XXXXXXXXX"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d]">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">মোবাইল নম্বর <span class="text-red-500">*</span></label>
-                <input type="text" name="phone" value="{{ old('phone', request('phone')) }}" required
-                       placeholder="০১XXXXXXXXX"
+                <label class="block text-sm font-medium text-gray-700 mb-1">অর্ডার নম্বর @if($phoneOnly)<span class="text-gray-400 font-normal">(থাকলে দিন)</span>@else<span class="text-red-500">*</span>@endif</label>
+                <input type="text" name="order_number" value="{{ old('order_number', request('order_number')) }}" @required(! $phoneOnly)
+                       placeholder="MSL-XXXXXXXX-XXXXX"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d]">
             </div>
             <button type="submit"
@@ -32,11 +32,24 @@
     </div>
 
     @if($searched)
-    @if($order)
     @php
     $oColors = ['pending'=>'bg-yellow-100 text-yellow-700','confirmed'=>'bg-blue-100 text-blue-700','processing'=>'bg-indigo-100 text-indigo-700','shipped'=>'bg-cyan-100 text-cyan-700','delivered'=>'bg-green-100 text-green-700','cancelled'=>'bg-red-100 text-red-700'];
     $oLabels = ['pending'=>'পেন্ডিং','confirmed'=>'নিশ্চিত','processing'=>'প্রসেসিং','shipped'=>'কুরিয়ারে','delivered'=>'ডেলিভার্ড','cancelled'=>'বাতিল'];
     @endphp
+    @if($recent->isNotEmpty())
+    <div class="space-y-3">
+        @foreach($recent as $ro)
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="font-bold text-gray-800 text-sm">অর্ডার ····{{ substr($ro->order_number, -3) }}</p>
+                <p class="text-xs text-gray-500">{{ $ro->created_at->format('d M Y') }}</p>
+            </div>
+            <span class="shrink-0 text-sm px-3 py-1 rounded-full font-semibold {{ $oColors[$ro->order_status] ?? 'bg-gray-100 text-gray-600' }}">{{ $oLabels[$ro->order_status] ?? $ro->order_status }}</span>
+        </div>
+        @endforeach
+        <p class="text-xs text-gray-500 text-center">কুরিয়ার ট্র্যাকিংসহ বিস্তারিত দেখতে পুরো অর্ডার নম্বরও দিন।</p>
+    </div>
+    @elseif($order)
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
         <div class="flex items-center justify-between">
             <div>
@@ -98,7 +111,7 @@
     </div>
     @else
     <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-4 rounded-xl text-sm text-center">
-        অর্ডার পাওয়া যায়নি। অর্ডার নম্বর ও মোবাইল নম্বর সঠিক কিনা যাচাই করুন।
+        অর্ডার পাওয়া যায়নি। যে মোবাইল নম্বর দিয়ে অর্ডার করেছিলেন সেটি দিয়েছেন কিনা দেখুন।
     </div>
     @endif
     @endif

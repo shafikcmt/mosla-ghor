@@ -48,6 +48,25 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1.5">ডেলিভারির সময় (দিন) <span class="text-gray-400 font-normal">(ঐচ্ছিক)</span></label>
+            <input type="text" name="delivery_days" maxlength="60" placeholder="যেমন: ২–৩" value="{{ old('delivery_days', $zone?->delivery_days) }}"
+                   class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">
+            @error('delivery_days') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+        </div>
+        <div class="flex items-end pb-1">
+            <input type="hidden" name="free_delivery_enabled" value="0">
+            <label class="flex items-center gap-3 cursor-pointer">
+                <input type="checkbox" name="free_delivery_enabled" value="1" class="w-4 h-4 accent-gray-800" @checked(old('free_delivery_enabled', $zone ? $zone->free_delivery_enabled : true))>
+                <div>
+                    <div class="text-sm font-semibold text-gray-700">এই জোনে ফ্রি ডেলিভারির অফার চলবে</div>
+                    <div class="text-xs text-gray-400">মূল সুইচ: <a href="{{ route('admin.delivery-settings.index') }}" class="underline">ডেলিভারি সেটিং</a></div>
+                </div>
+            </label>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1.5">
                 সাজানোর ক্রম
                 <span class="text-gray-400 font-normal">(ঐচ্ছিক, কম সংখ্যা আগে আসে)</span>

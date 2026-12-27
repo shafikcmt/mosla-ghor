@@ -40,7 +40,11 @@ class WebsiteSettingController extends Controller
             'secondary_cta_text' => 'nullable|string|max:60',
             'hero_image_url'   => 'nullable|string|max:500',
             'whatsapp_number'  => 'nullable|string|max:20',
-            'messenger_url'    => 'nullable|string|max:300',
+            'messenger_url'    => ['nullable', 'string', 'max:300', function ($attribute, $value, $fail) {
+                if (! \App\Support\MessengerLink::normalize($value)) {
+                    $fail('Messenger লিংক ঠিক নয়। যেমন: https://m.me/MoslaMartBD');
+                }
+            }],
             'facebook_page_url' => 'nullable|string|max:300',
             'footer_text'      => 'nullable|string|max:200',
             // Header announcement.
@@ -67,6 +71,9 @@ class WebsiteSettingController extends Controller
             $value = in_array($key, $boolFields)
                 ? ($request->boolean($key) ? '1' : '0')
                 : $request->input($key, '');
+            if ($key === 'messenger_url') {
+                $value = \App\Support\MessengerLink::normalize($value) ?? '';
+            }
 
             WebsiteSetting::updateOrCreate(
                 ['key' => $key],

@@ -1,6 +1,6 @@
 # Meta Pixel + Conversions API — how MoslaMart tracks
 
-Pixel ID(s), the CAPI token and the Test Events code live in **Admin → Marketing / Tracking** (token is encrypted in the DB; never in `.env`, HTML, JS or logs).
+Pixel ID(s), the CAPI token and the Test Events code live in **Admin → Marketing / Tracking** (the token is encrypted in the DB; never in git, HTML, JS or logs). A token in the server's `.env` as `META_CAPI_ACCESS_TOKEN` takes priority over the saved one.
 
 ## Content ID scheme (all funnel events)
 `content_type = product`, `id = "{product_id}-{product_prices.id}"` (a priced pack/variant). Fallback when no pack is known (wholesale-enquiry Lead): `"{product_id}"`.
@@ -21,7 +21,7 @@ Purchase `value` = order grand total (delivery and discount included); `order_id
 | Purchase | ✔ success page, once | ✔ at order creation | order number | order placed (see below) |
 | Lead | ✔ | ✔ (+ bot leads CAPI only) | `lead-{id}` / `lead-combo-{id}` | wholesale / combo enquiry saved |
 | CompleteRegistration | ✔ | ✔ | `reg-{userId}` | self-registration only |
-| Contact | ✔ | ✔ (`POST /meta/contact`) | `ct-…` | WhatsApp / tel link click |
+| Contact | ✔ | ✔ (`POST /meta/contact`) | `ct-…` | WhatsApp / tel / Messenger (m.me) link click |
 
 Vendor pixels are browser-only; their event ids are `{id}-v{vendorId}`.
 

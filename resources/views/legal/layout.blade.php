@@ -5,7 +5,8 @@
 @section('content')
 @php
     $legalPhone = \App\Models\WebsiteSetting::get('phone');
-    $legalWa    = preg_replace('/\D/', '', \App\Models\WebsiteSetting::get('whatsapp_number'));
+    $legalWa    = \App\Support\Phone::toWa(\App\Models\WebsiteSetting::get('whatsapp_number'));
+    $legalMsgr  = \App\Support\MessengerLink::normalize(\App\Models\WebsiteSetting::get('messenger_url'));
     $legalFb    = \App\Models\WebsiteSetting::get('facebook_page_url');
 @endphp
 
@@ -29,9 +30,12 @@
             <li>Website: <a href="{{ url('/') }}">{{ url('/') }}</a></li>
             @if($legalPhone)<li>Phone: <a href="tel:{{ $legalPhone }}">{{ $legalPhone }}</a></li>@endif
             @if($legalWa)<li>WhatsApp: <a href="https://wa.me/{{ $legalWa }}" rel="noopener">+{{ $legalWa }}</a></li>@endif
+            @if($legalMsgr)<li>Messenger: <a href="{{ $legalMsgr }}" rel="noopener">{{ $legalMsgr }}</a></li>@endif
             @if($legalFb)<li>Facebook: <a href="{{ $legalFb }}" rel="noopener">{{ $legalFb }}</a></li>@endif
         </ul>
     </section>
+
+    @include('partials.storefront.business-info')
 
     <p class="text-xs text-gray-400 pt-4 border-t border-amber-100">
         <a href="{{ route('legal.privacy') }}">Privacy Policy</a> ·

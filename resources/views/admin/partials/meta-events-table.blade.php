@@ -21,7 +21,7 @@
                 ['Purchase',            true,  true,  'অর্ডার সফলভাবে প্লেস হলে (পেমেন্ট কনফার্ম হওয়ার জন্য অপেক্ষা করে না — COD-ও গণ্য)'],
                 ['Lead',                true,  true,  'পাইকারি/কম্বো enquiry জমা হলে; বট লিড শুধু সার্ভার'],
                 ['CompleteRegistration', true, true,  'নতুন অ্যাকাউন্ট সফলভাবে তৈরি হলে (চেকআউটে অটো-অ্যাকাউন্টে নয়)'],
-                ['Contact',             true,  true,  'WhatsApp বা ফোন লিংকে ক্লিক করলে'],
+                ['Contact',             true,  true,  'WhatsApp, ফোন বা Messenger লিংকে ক্লিক করলে'],
             ] as [$ev, $browser, $server, $when])
             <tr>
                 <td class="px-3 py-2 font-mono text-gray-800">{{ $ev }}</td>

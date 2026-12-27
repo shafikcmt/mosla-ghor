@@ -165,7 +165,8 @@
             var href = a.getAttribute('href') || '';
 
             var method = /^tel:/i.test(href) ? 'phone'
-                : (/^https?:\/\/(wa\.me|api\.whatsapp\.com|wa\.link)\//i.test(href) ? 'whatsapp' : '');
+                : (/^https?:\/\/(wa\.me|api\.whatsapp\.com|wa\.link)\//i.test(href) ? 'whatsapp'
+                : (/^https?:\/\/(m\.me|((www|m)\.)?messenger\.com|((www|m)\.)?facebook\.com\/(messages|m\.me))\//i.test(href) ? 'messenger' : ''));
             if (method) {
                 var now = Date.now();
                 if (lastContact.method === method && now - lastContact.at < 2000) return; // double click / bubbling
@@ -173,7 +174,7 @@
                 var place = a.closest('[data-ga-id]') ? 'product_card'
                     : (a.closest('footer') ? 'footer' : (a.closest('header, nav') ? 'header' : 'page'));
                 // Never send the link itself: it carries a phone number / pre-filled message text.
-                pushEvent(method === 'phone' ? 'phone_click' : 'whatsapp_click', { contact_method: method, link_location: place });
+                pushEvent(method + '_click', { contact_method: method, link_location: place });
                 return;
             }
 

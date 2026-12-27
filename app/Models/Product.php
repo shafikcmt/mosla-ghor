@@ -241,6 +241,12 @@ class Product extends Model
         return $this->name_bn ?: $this->name_en;
     }
 
+    /** Description as safe HTML (Markdown rendered). */
+    public function descriptionHtml(): \Illuminate\Support\HtmlString
+    {
+        return \App\Support\ProductText::html($this->description);
+    }
+
     // ── SEO (custom value when set, otherwise the auto-generated fallback) ────
     /** Custom meta title, or the product name (the layout appends the site name). */
     public function seoTitle(): string
@@ -251,7 +257,7 @@ class Product extends Model
     public function seoDescription(): string
     {
         return trim((string) $this->meta_description)
-            ?: \Illuminate\Support\Str::limit(strip_tags($this->short_description ?: $this->description ?: $this->display_name), 155);
+            ?: \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', \App\Support\ProductText::plain($this->short_description ?: $this->description ?: $this->display_name)), 155);
     }
 
     public function seoKeywords(): ?string

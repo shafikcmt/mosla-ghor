@@ -2,15 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BdDistrict;
-use App\Models\BdDivision;
 use App\Models\Category;
 use App\Models\Combo;
 use App\Models\Faq;
 use App\Models\Review;
 use App\Models\WebsiteSetting;
-use App\Models\DeliveryZone;
-use App\Models\PaymentSetting;
 use App\Models\PriceSetting;
 use App\Models\Product;
 
@@ -66,16 +62,7 @@ class HomeController extends Controller
         $priceSetting    = PriceSetting::current();
         $packagingCost   = $priceSetting->default_packaging_cost;
         $minOrderAmount  = $priceSetting->minimum_order_amount;
-        $paymentSettings = PaymentSetting::current();
-
-        $activeZones = DeliveryZone::where('is_active', true)
-            ->with(['activeLocations'])
-            ->orderBy('sort_order')
-            ->orderBy('zone_name')
-            ->get();
-
-        $bdDivisions = BdDivision::where('is_active', true)->orderBy('bn_name')->get(['id', 'name', 'bn_name']);
-        $bdDistricts = BdDistrict::where('is_active', true)->orderBy('bn_name')->get(['id', 'division_id', 'name', 'bn_name']);
+        $paymentSettings = \App\Models\PaymentSetting::current();
 
         $fixedCombos = Combo::active()
             ->with(['items.product'])
@@ -94,20 +81,6 @@ class HomeController extends Controller
                     ? ($item->quantity_gram / 1000) . ' কেজি'
                     : $item->quantity_gram . ' গ্রাম',
                 'unit_price'    => (float) $item->unit_price,
-            ])->values()->all(),
-        ])->values();
-
-        $zonesForJs = $activeZones->map(fn($z) => [
-            'id'                           => $z->id,
-            'zone_name'                    => $z->zone_name,
-            'zone_type'                    => $z->zone_type,
-            'delivery_charge'              => (float) $z->delivery_charge,
-            'free_delivery_minimum_amount' => $z->free_delivery_minimum_amount !== null ? (float) $z->free_delivery_minimum_amount : null,
-            'locations'                    => $z->activeLocations->map(fn($l) => [
-                'id'             => $l->id,
-                'location_name'  => $l->location_name,
-                'keywords'       => $l->keywords,
-                'delivery_charge' => $l->delivery_charge !== null ? (float) $l->delivery_charge : null,
             ])->values()->all(),
         ])->values();
 
@@ -131,15 +104,14 @@ class HomeController extends Controller
             $top = $parentOf[$p->category_id] ?? $p->category_id;
             $categoryCounts[$top] = ($categoryCounts[$top] ?? 0) + 1;
             if (! isset($categoryThumbs[$top]) && $p->main_image) {
-                $categoryThumbs[$top] = \App\Support\ProductMedia::url($p->main_image);
+                $categoryThumbs[$top] = \App\Support\Thumb::url($p->main_image, 160);
             }
         }
         $ws = WebsiteSetting::allKeyed();
 
         return view('home', compact(
             'products', 'packagingCost', 'minOrderAmount', 'paymentSettings',
-            'activeZones', 'zonesForJs', 'fixedCombos', 'fixedCombosForJs',
-            'bdDivisions', 'bdDistricts',
+            'fixedCombos', 'fixedCombosForJs',
             'faqs', 'reviews', 'ws',
             'navCategories', 'selectedCategory', 'featuredProducts', 'heroSlides',
             'categoryThumbs', 'categoryCounts', 'allProductCount',

@@ -88,12 +88,15 @@
             <div>
                 @php $hasCapiToken = \App\Support\MetaCapi::token($settings) !== null; @endphp
                 <label class="block text-xs font-medium text-gray-600 mb-1" for="capi_access_token">Access token</label>
+                @if(\App\Support\MetaCapi::envToken())
+                <p class="mb-2 text-xs text-green-700">✓ সার্ভারের <code>.env</code> ফাইলের <code>META_CAPI_ACCESS_TOKEN</code> ব্যবহার হচ্ছে। নিচের ঘর ফাঁকা রাখুন; এখানে কিছু লিখলেও <code>.env</code>-এরটিই চলবে।</p>
+                @endif
                 <input id="capi_access_token" name="capi_access_token" type="password" autocomplete="new-password" maxlength="1000"
                        placeholder="{{ $hasCapiToken ? '•••••••• সংরক্ষিত আছে — বদলাতে নতুন টোকেন দিন' : 'EAAG…' }}"
                        class="w-full border border-gray-300 rounded px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-gray-400">
                 <p class="text-gray-400 text-xs mt-1">Events Manager → আপনার পিক্সেল → Settings → Conversions API → “Generate access token”। টোকেন এনক্রিপ্ট করে রাখা হয়, কোথাও দেখানো হয় না। একাধিক Pixel ID থাকলে টোকেনটি সবগুলোর অ্যাক্সেস থাকতে হবে।</p>
                 @error('capi_access_token')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
-                @if($hasCapiToken)
+                @if($hasCapiToken && ! \App\Support\MetaCapi::envToken())
                 <input type="hidden" name="capi_token_clear" value="0">
                 <label class="flex items-center gap-2 mt-2 text-xs text-gray-600 cursor-pointer">
                     <input type="checkbox" name="capi_token_clear" value="1" class="rounded border-gray-300"> সংরক্ষিত টোকেন মুছে ফেলুন

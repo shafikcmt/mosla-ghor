@@ -248,8 +248,10 @@
                     <label class="block text-xs font-medium text-gray-600 mb-1" for="messenger_url">Messenger URL (ঐচ্ছিক)</label>
                     <input type="text" name="messenger_url" id="messenger_url" maxlength="300"
                            value="{{ old('messenger_url', $settings['messenger_url'] ?? '') }}"
-                           placeholder="https://m.me/..."
+                           placeholder="https://m.me/MoslaMartBD"
                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">
+                    <p class="text-gray-400 text-xs mt-1">পেজের username দিলেও হবে; ঠিক লিংক নিজে তৈরি হবে।</p>
+                    @error('messenger_url')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-gray-600 mb-1" for="facebook_page_url">Facebook Page URL (ঐচ্ছিক)</label>

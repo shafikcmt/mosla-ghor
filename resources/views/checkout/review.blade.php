@@ -14,31 +14,25 @@
     <div class="mb-4 bg-green-50 border border-green-200 rounded-xl px-4 py-3 text-sm text-green-700">{{ session('success') }}</div>
     @endif
 
-    {{-- ── How to order (logged-out only; guest is the easy default) ──── --}}
+    {{-- Ordering needs no account; signing in is only a shortcut for returning customers. --}}
     @guest
-    <div id="guest-choice" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-4">
-        <h2 class="text-base font-bold text-[#14532d] mb-1">কিভাবে অর্ডার করবেন?</h2>
-        <p class="text-xs text-gray-500 mb-3">লগইন বা রেজিস্ট্রেশন বাধ্যতামূলক নয় — চাইলে গেস্ট হিসেবেই দ্রুত অর্ডার করুন।</p>
-        <div class="grid sm:grid-cols-3 gap-2">
-            <button type="button"
-                    onclick="document.getElementById('guest-choice').classList.add('hidden'); document.getElementById('addr-section')?.scrollIntoView({behavior:'smooth'});"
-                    class="text-left border-2 border-[#14532d] bg-green-50/40 rounded-xl p-3 hover:bg-green-50 transition-colors">
-                <div class="text-sm font-bold text-[#14532d]">গেস্ট হিসেবে অর্ডার করুন</div>
-                <div class="text-[11px] text-gray-500 mt-0.5">লগইন ছাড়াই দ্রুত অর্ডার করুন।</div>
-            </button>
-            <a href="{{ route('customer.login') }}?redirect={{ urlencode(request()->getRequestUri()) }}"
-               class="block text-left border border-gray-200 rounded-xl p-3 hover:border-[#14532d] transition-colors">
-                <div class="text-sm font-bold text-gray-800">লগইন করুন</div>
-                <div class="text-[11px] text-gray-500 mt-0.5">সংরক্ষিত ঠিকানা ব্যবহার করুন ও অর্ডার ট্র্যাক করুন।</div>
-            </a>
-            <a href="{{ route('customer.register') }}?redirect={{ urlencode(request()->getRequestUri()) }}"
-               class="block text-left border border-gray-200 rounded-xl p-3 hover:border-[#14532d] transition-colors">
-                <div class="text-sm font-bold text-gray-800">নতুন অ্যাকাউন্ট</div>
-                <div class="text-[11px] text-gray-500 mt-0.5">একবার অ্যাকাউন্ট করলে ভবিষ্যতে সহজ হবে।</div>
-            </a>
-        </div>
-    </div>
+    @if(\App\Support\AuthSettings::customerLoginPossible())
+    <p class="text-xs text-gray-500 mb-3 text-center">অর্ডার করতে অ্যাকাউন্ট লাগবে না। আগে থেকে অ্যাকাউন্ট থাকলে
+        <a href="{{ \App\Support\AuthSettings::loginUrl('/checkout/review') }}" class="text-[#14532d] font-semibold underline">লগইন করুন</a>।</p>
+    @endif
     @endguest
+
+    @php
+        // Tell a too-small order early, not after the whole form. Until a zone is chosen, use the
+        // dearest zone so nobody is warned who might still qualify.
+        $rvDelivery  = $charge['delivery_charge'] ?? (float) $activeZones->max('delivery_charge');
+        $rvShortfall = $minimumOrder > 0 ? \App\Services\CheckoutService::minimumShortfall($subtotal, $rvDelivery) : 0;
+    @endphp
+    <div id="rv-minimum" class="mb-4 bg-amber-50 border border-amber-300 rounded-xl px-4 py-3 text-sm text-amber-900" @if($rvShortfall <= 0) style="display:none" @endif>
+        <p class="font-semibold">ডেলিভারিসহ মোট কমপক্ষে ৳{{ number_format($minimumOrder, 0) }} হলে অর্ডার নেওয়া যাবে।</p>
+        <p class="mt-0.5">আর ৳<b id="rv-shortfall">{{ number_format(ceil($rvShortfall), 0) }}</b>-এর পণ্য যোগ করুন।
+            <a href="/#products" class="underline font-bold text-[#14532d]">আরও পণ্য যোগ করুন →</a></p>
+    </div>
 
     {{-- ── Delivery address ─────────────────────────────────────────── --}}
     <div id="addr-section" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 mb-4">
@@ -49,7 +43,7 @@
             <div class="border border-green-100 bg-green-50/40 rounded-xl p-4 text-sm">
                 <p class="font-bold text-gray-800">{{ $address->name }} <span class="font-normal text-gray-500">· {{ $address->phone }}</span></p>
                 <p class="text-gray-600 mt-1">{{ $address->full_address }}</p>
-                <p class="text-gray-500 text-xs mt-0.5">{{ $address->regionLine() }}</p>
+                <p class="text-gray-500 text-xs mt-0.5">{{ $address->placeLine() }}</p>
             </div>
 
             {{-- Card actions --}}
@@ -79,7 +73,7 @@
                             <p class="font-semibold text-gray-800 truncate">{{ $sa->name }} · {{ $sa->phone }}
                                 @if($sa->is_default)<span class="text-[10px] bg-[#14532d] text-white px-1.5 py-0.5 rounded-full ml-1">ডিফল্ট</span>@endif
                             </p>
-                            <p class="text-gray-500 text-xs truncate">{{ $sa->full_address }} — {{ $sa->regionLine() }}</p>
+                            <p class="text-gray-500 text-xs truncate">{{ $sa->full_address }} — {{ $sa->placeLine() }}</p>
                             @unless($sa->isCheckoutReady())<p class="text-amber-600 text-[11px] mt-0.5">⚠ ডেলিভারি এলাকা সেট করা নেই</p>@endunless
                         </div>
                         @if($sa->id === $address->id)
@@ -133,16 +127,16 @@
         <h2 class="text-base font-bold text-[#14532d] mb-3">মূল্য বিবরণ</h2>
         <div class="space-y-1.5 text-gray-600">
             <div class="flex justify-between"><span>পণ্যের মূল্য</span><span>৳{{ number_format($subtotal, 0) }}</span></div>
-            @if($packaging > 0)
-            <div class="flex justify-between"><span>প্যাকেজিং</span><span>৳{{ number_format($packaging, 0) }}</span></div>
+            @if($packagingCost > 0)
+            <div class="flex justify-between"><span>প্যাকেজিং</span><span>৳{{ number_format($packagingCost, 0) }}</span></div>
             @endif
             <div class="flex justify-between">
                 <span>ডেলিভারি চার্জ</span>
-                <span>{{ $charge ? '৳'.number_format($charge['delivery_charge'], 0) : 'ঠিকানা নির্বাচনের পর' }}</span>
+                <span id="rv-delivery">{{ $charge ? ($charge['delivery_charge'] > 0 ? '৳'.number_format($charge['delivery_charge'], 0) : 'ফ্রি') : 'জোন বেছে নিলে দেখাবে' }}</span>
             </div>
             <div class="border-t border-gray-100 pt-2 flex justify-between font-bold text-gray-800 text-base">
                 <span>মোট</span>
-                <span>{{ $charge ? '৳'.number_format($subtotal + $packaging + $charge['delivery_charge'], 0) : '—' }}</span>
+                <span id="rv-total">{{ $charge ? '৳'.number_format($subtotal + $packaging + $charge['delivery_charge'], 0) : '—' }}</span>
             </div>
         </div>
     </div>
@@ -151,11 +145,11 @@
     @if($address && $charge)
     <a href="{{ route('checkout.payment') }}"
        class="block w-full text-center bg-[#14532d] hover:bg-[#166534] text-white font-bold py-3.5 rounded-xl transition-colors shadow">
-        পেমেন্ট-এ যান →
+        এগিয়ে যান →
     </a>
     @else
     <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800 text-center">
-        পেমেন্টে যেতে প্রথমে ডেলিভারি ঠিকানা যোগ করুন।
+        উপরের ফর্মে ঠিকানা দিয়ে “এগিয়ে যান” চাপুন।
     </div>
     @endif
 
@@ -165,8 +159,9 @@
 
 @section('scripts')
 <script>
-const BD_DIVISIONS = @json($bdDivisions);
-const BD_DISTRICTS = @json($bdDistricts);
+const BD_DIVISIONS = @json($askRegion ? $bdDivisions : []);
+const BD_DISTRICTS = @json($askRegion ? $bdDistricts : []);
+const RV = { subtotal: {{ (float) $subtotal }}, packaging: {{ (float) $packagingCost }}, minimum: {{ $minimumOrder }} };
 const CHECKOUT_ZONES = @json($zonesForJs);
 @php
     $oldAddr = [
@@ -193,7 +188,7 @@ function msAddrNew() {
 (function () {
     const divSel = document.getElementById('ca-division');
     const disSel = document.getElementById('ca-district');
-    if (!divSel) return; // no form on this page
+    if (!document.getElementById('checkout-address-form')) return; // no form on this page
 
     function fill(sel, rows, labelKey, placeholder) {
         sel.innerHTML = '<option value="">' + placeholder + '</option>';
@@ -204,22 +199,37 @@ function msAddrNew() {
         });
     }
 
-    fill(divSel, BD_DIVISIONS, 'bn_name', 'বিভাগ বেছে নিন');
+    if (divSel) fill(divSel, BD_DIVISIONS, 'bn_name', 'বিভাগ বেছে নিন');
 
-    divSel.addEventListener('change', function () {
+    if (divSel) divSel.addEventListener('change', function () {
         const rows = BD_DISTRICTS.filter(d => String(d.division_id) === String(this.value));
         fill(disSel, rows, 'bn_name', 'জেলা বেছে নিন');
     });
+
+    // Delivery charge and total follow the chosen zone straight away (the server recomputes them).
+    function showTotals(zone, loc) {
+        const d = document.getElementById('rv-delivery'), t = document.getElementById('rv-total');
+        if (!zone || !d || !t) return;
+        const free = zone.free_from !== null && RV.subtotal >= zone.free_from;
+        const charge = free ? 0 : (loc && loc.delivery_charge !== null ? loc.delivery_charge : zone.delivery_charge);
+        d.textContent = charge > 0 ? '৳' + Math.round(charge).toLocaleString('en-IN') : 'ফ্রি';
+        t.textContent = '৳' + Math.round(RV.subtotal + RV.packaging + charge).toLocaleString('en-IN');
+        const short = Math.ceil(RV.minimum - RV.subtotal - RV.packaging - charge);
+        document.getElementById('rv-minimum').style.display = short > 0 ? '' : 'none';
+        document.getElementById('rv-shortfall').textContent = Math.max(0, short).toLocaleString('en-IN');
+    }
 
     // Zone → location
     const locWrap = document.getElementById('ca-location-wrap');
     const locSel  = document.getElementById('ca-location');
     document.querySelectorAll('.ca-zone').forEach(radio => {
         radio.addEventListener('change', function () {
-            document.querySelectorAll('.ca-zone-card').forEach(c => c.classList.remove('border-[#14532d]','bg-green-50/40'));
+            document.querySelectorAll('.ca-zone-card').forEach(c => { c.classList.remove('border-[#14532d]','bg-green-50/40'); c.classList.add('border-green-200'); });
             const card = this.closest('label').querySelector('.ca-zone-card');
-            if (card) card.classList.add('border-[#14532d]','bg-green-50/40');
+            if (card) { card.classList.remove('border-green-200'); card.classList.add('border-[#14532d]','bg-green-50/40'); }
             const zone = CHECKOUT_ZONES.find(z => String(z.id) === String(this.value));
+            showTotals(zone, null);
+            if (!locSel) return; // area not asked
             locSel.innerHTML = '<option value="">এলাকা বেছে নিন</option>';
             (zone ? zone.locations : []).forEach(l => {
                 const o = document.createElement('option');
@@ -230,15 +240,19 @@ function msAddrNew() {
             locWrap.style.display = '';
         });
     });
+    if (locSel) locSel.addEventListener('change', function () {
+        const zone = CHECKOUT_ZONES.find(z => String(z.id) === String(document.querySelector('.ca-zone:checked')?.value));
+        showTotals(zone, zone && zone.locations.find(l => String(l.id) === String(this.value)));
+    });
 
     // Restore old() values after a validation error
-    if (OLD_ADDR.division) {
+    if (divSel && OLD_ADDR.division) {
         divSel.value = OLD_ADDR.division; divSel.dispatchEvent(new Event('change'));
         if (OLD_ADDR.district) { disSel.value = OLD_ADDR.district; disSel.dispatchEvent(new Event('change')); }
     }
     if (OLD_ADDR.zone) {
         const zr = document.querySelector('.ca-zone[value="' + OLD_ADDR.zone + '"]');
-        if (zr) { zr.checked = true; zr.dispatchEvent(new Event('change')); if (OLD_ADDR.location) locSel.value = OLD_ADDR.location; }
+        if (zr) { zr.checked = true; zr.dispatchEvent(new Event('change')); if (OLD_ADDR.location && locSel) locSel.value = OLD_ADDR.location; }
     }
 })();
 </script>
