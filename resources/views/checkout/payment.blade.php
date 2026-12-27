@@ -95,9 +95,9 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="font-bold text-gray-800">{{ $settings->manualMethodNames() }}
-                            @if($instantDiscount > 0)<span class="inline-block whitespace-nowrap text-[11px] bg-amber-500 text-white px-2 py-0.5 rounded-full ml-1">৳{{ number_format($instantDiscount, 0) }} ছাড়</span>@endif
+                            @if($instantDiscount > 0)<span class="inline-block whitespace-nowrap text-[11px] bg-amber-500 text-white px-2 py-0.5 rounded-full ml-1">{{ number_format($instantDiscount, 0) }} টাকা ছাড়</span>@endif
                         </p>
-                        <p class="text-xs text-gray-500 mt-0.5">{{ $instantDiscount > 0 ? 'এখন পেমেন্ট করলে ছাড় পাবেন' : 'মোবাইল পেমেন্টে আগে টাকা পাঠিয়ে অর্ডার করুন' }}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">{{ $instantDiscount > 0 ? 'এখন পেমেন্ট করলে '.number_format($instantDiscount, 0).' টাকা কম লাগবে' : 'মোবাইল পেমেন্টে আগে টাকা পাঠিয়ে অর্ডার করুন' }}</p>
                         <p class="text-xs text-gray-400 mt-0.5">আনুমানিক ডেলিভারি: {{ $settings->instantDeliveryText() }}</p>
                     </div>
                     <div class="text-right">

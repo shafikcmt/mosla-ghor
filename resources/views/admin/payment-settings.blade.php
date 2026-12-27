@@ -150,9 +150,16 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1.5">ডিসকাউন্ট ভ্যালু</label>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1.5">কত ছাড় <span id="pd-unit">({{ $settings->instant_discount_type === 'fixed' ? 'টাকা' : '%' }})</span></label>
                     <input type="number" step="0.01" min="0" name="instant_discount_value"
                            value="{{ old('instant_discount_value', $settings->instant_discount_value) }}"
+                           class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">
+                </div>
+                <div id="pd-max">
+                    <label class="block text-xs font-semibold text-gray-600 mb-1.5">সর্বোচ্চ ছাড় (টাকা, ঐচ্ছিক)</label>
+                    <input type="number" step="1" min="1" name="instant_discount_max"
+                           value="{{ old('instant_discount_max', $settings->instant_discount_max !== null ? (float) $settings->instant_discount_max : '') }}"
+                           placeholder="যেমন: 50 (খালি = সীমা নেই)"
                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">
                 </div>
                 <div>
@@ -177,6 +184,7 @@
                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">
                 </div>
             </div>
+            <p id="pd-example" class="mt-4 text-sm text-gray-600"></p>
         </div>
 
         {{-- Submit --}}
@@ -189,5 +197,28 @@
 
     </form>
 </div>
+
+<script>
+// Live example of the prepaid discount; same rules as PaymentSetting::instantDiscountFor().
+(function () {
+    const field = name => document.querySelector('[name="' + name + '"]');
+    function show() {
+        const fixed = field('instant_discount_type').value === 'fixed';
+        const value = +field('instant_discount_value').value || 0, max = +field('instant_discount_max').value || 0;
+        const from = +field('instant_min_order_amount').value || 0;
+        document.getElementById('pd-unit').textContent = fixed ? '(টাকা)' : '(%)';
+        document.getElementById('pd-max').hidden = fixed;
+        const discount = total => {
+            if (!field('instant_discount_enabled').checked || total < from) return 0;
+            const d = fixed ? value : total * value / 100;
+            return Math.min(Math.round(!fixed && max ? Math.min(d, max) : d), total);
+        };
+        document.getElementById('pd-example').textContent = 'এই সেটিং-এ ছাড়: ' +
+            [500, 1000, 2000, 5000].map(t => '৳' + t + ' পণ্যে ৳' + discount(t)).join(' · ') + ' (ডেলিভারি চার্জ বাদে পণ্যের দামের ওপর)';
+    }
+    document.querySelector('[name="instant_discount_type"]').form.addEventListener('input', show);
+    show();
+})();
+</script>
 
 @endsection
