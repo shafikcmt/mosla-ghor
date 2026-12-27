@@ -14,6 +14,43 @@
         @keyframes checkIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         .check-anim { animation: checkIn .4s cubic-bezier(.34,1.56,.64,1) .1s both; }
 
+        /* Receipt actions: one column on phones, 2×2 on small tablets, one row from 768px. */
+        .ra-actions { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .ra-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            min-width: 0; height: 48px; padding: 0 8px; border: 1.5px solid transparent; border-radius: 1rem;
+            font: 600 15px/1.4 'Noto Sans Bengali', sans-serif; white-space: nowrap; text-decoration: none; cursor: pointer;
+            transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+        }
+        .ra-btn svg { width: 18px; height: 18px; flex: none; }
+        .ra-btn span { padding-top: 3px; } /* Bangla glyphs sit high in the line box */
+        .ra-btn:focus-visible, #ra-copy:focus-visible { outline: 3px solid #c9a227; outline-offset: 2px; }
+        .ra-btn:active { transform: scale(.97); }
+        .ra-primary { background: #0f3d22; color: #fff; }
+        .ra-primary:hover { background: #0a2b18; }
+        .ra-whatsapp { background: #25d366; color: #0a2b18; } /* white on this green is under 2:1 */
+        .ra-whatsapp:hover { background: #1fbd5a; }
+        .ra-outline { background: transparent; border-color: #0f3d22; color: #0f3d22; }
+        .ra-outline:hover { background: #e3f1e7; }
+        .ra-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 6px; margin-top: 12px; font-size: 13px; color: #57534e; }
+        .ra-number { position: relative; display: inline-flex; align-items: center; }
+        .ra-number strong { color: #0f3d22; }
+        #ra-copy { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: 2px; border: 0; border-radius: 12px; background: transparent; color: #0f3d22; cursor: pointer; }
+        #ra-copy:hover { background: #e3f1e7; }
+        #ra-copy:active { transform: scale(.94); }
+        #ra-copy svg { width: 18px; height: 18px; }
+        #ra-copied { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-weight: 600; color: #14532d; }
+        @media (min-width: 640px) {
+            .ra-actions { grid-template-columns: 1fr 1fr; }
+            .ra-actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; } /* no WhatsApp number set */
+        }
+        @media (min-width: 768px) {
+            .ra-actions { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+            .ra-actions > :first-child:nth-last-child(3) { grid-column: auto; }
+            .ra-btn { gap: 5px; padding: 0 4px; font-size: 12px; } /* the longest label only just fits a quarter of the card */
+        }
+        @media (prefers-reduced-motion: reduce) { .ra-btn { transition: none; } }
+
         @media print {
             .no-print  { display: none !important; }
             nav, footer { display: none !important; }
@@ -275,32 +312,55 @@
             </div>
         </div>
 
-        {{-- Action buttons (hidden on print) --}}
-        <div class="no-print flex flex-col sm:flex-row items-center justify-center gap-3 mt-4">
-            <button onclick="window.print()"
-                    class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:border-gray-400 text-gray-700 font-semibold px-6 py-3 rounded-full transition-colors shadow-sm text-sm">
-                🖨️ রসিদ প্রিন্ট করুন
-            </button>
-
-            <a href="{{ route('track-order') }}?order_number={{ urlencode($order->order_number) }}"
-               class="inline-flex items-center gap-2 bg-white border border-[#14532d] text-[#14532d] font-semibold px-6 py-3 rounded-full transition-colors shadow-sm text-sm">
-                📦 অর্ডার ট্র্যাক করুন
+        {{-- Action buttons (hidden on print). Styles: .ra-* in <head>. --}}
+        <div class="no-print ra-actions">
+            <a href="{{ route('track-order') }}?order_number={{ urlencode($order->order_number) }}" class="ra-btn ra-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                <span>অর্ডার ট্র্যাক করুন</span>
             </a>
 
             @if($whatsappLink)
-            <a href="{{ $whatsappLink }}" target="_blank" rel="noopener"
-               class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-semibold px-6 py-3 rounded-full transition-colors shadow-sm text-sm">
-                💬 WhatsApp-এ যোগাযোগ
+            <a href="{{ $whatsappLink }}" target="_blank" rel="noopener" class="ra-btn ra-whatsapp">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                <span>WhatsApp-এ যোগাযোগ</span>
             </a>
             @endif
 
-            <a href="/"
-               class="inline-flex items-center gap-2 bg-[#14532d] hover:bg-[#166534] text-[#fef9ee] font-semibold px-6 py-3 rounded-full transition-colors shadow-lg text-sm">
-                ← হোম পেজে ফিরুন
+            <button type="button" onclick="window.print()" class="ra-btn ra-outline">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+                <span>রসিদ প্রিন্ট করুন</span>
+            </button>
+
+            <a href="/" class="ra-btn ra-outline">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                <span>হোম পেজে ফিরুন</span>
             </a>
         </div>
 
-        <p class="no-print text-center text-gray-400 text-xs mt-4">এই অর্ডার নম্বরটি সংরক্ষণ করুন: <strong class="text-gray-600">{{ $order->order_number }}</strong></p>
+        <div class="no-print ra-line">
+            <span>এই অর্ডার নম্বরটি সংরক্ষণ করুন:</span>
+            <span class="ra-number"><strong id="ra-number">{{ $order->order_number }}</strong>
+            <button type="button" id="ra-copy" aria-label="অর্ডার নম্বর কপি করুন" title="কপি করুন">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            </button>
+            <span id="ra-copied" role="status"></span></span>
+        </div>
+        <script>
+        document.getElementById('ra-copy').addEventListener('click', async function () {
+            const number = document.getElementById('ra-number'), status = document.getElementById('ra-copied');
+            let ok = false;
+            try { await navigator.clipboard.writeText(number.textContent); ok = true; } catch (e) {
+                // Older or in-app browsers: select the number and use the classic copy command.
+                const range = document.createRange(), selection = window.getSelection();
+                range.selectNodeContents(number); selection.removeAllRanges(); selection.addRange(range);
+                try { ok = document.execCommand('copy'); } catch (e2) {}
+                if (ok) selection.removeAllRanges(); // otherwise it stays selected for a manual copy
+            }
+            status.textContent = ok ? 'কপি হয়েছে' : 'নম্বরটি চেপে ধরে কপি করুন';
+            clearTimeout(this.timer);
+            this.timer = setTimeout(function () { status.textContent = ''; }, 2500);
+        });
+        </script>
 
     </div>
 </main>
