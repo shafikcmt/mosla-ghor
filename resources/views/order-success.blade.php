@@ -102,6 +102,7 @@
 </nav>
 
 <main class="flex-1 py-10 px-4">
+    @include('partials.marketing.admin-not-tracked')
     <div class="max-w-2xl mx-auto">
 
         {{-- Success header (hidden on print — replaced by receipt header) --}}

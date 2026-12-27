@@ -226,6 +226,7 @@ class CheckoutController extends Controller
             $this->setCartAddress($address->id);
         } else {
             session(['checkout.guest_address' => $payload]);
+            \App\Support\MetaCapi::rememberGuest($payload['phone'] ?? null, $payload['name'] ?? null);
         }
 
         if ($request->has('order_note')) {

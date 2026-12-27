@@ -14,6 +14,7 @@
 @endphp
 <div class="max-w-3xl mx-auto px-4 py-6">
 
+    @include('partials.marketing.admin-not-tracked')
     @include('checkout.partials.steps', ['active' => 'payment'])
 
     <div id="checkout-error" class="hidden mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-sm text-red-700"></div>

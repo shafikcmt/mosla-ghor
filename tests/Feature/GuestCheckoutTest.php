@@ -95,6 +95,29 @@ class GuestCheckoutTest extends TestCase
         $this->assertSame($order->order_number, $server[0]['event_id']);
         $this->assertEquals(580, $server[0]['custom_data']['value']);
         $this->assertSame('BDT', $server[0]['custom_data']['currency']);
+        $this->assertSame(1, $server[0]['custom_data']['num_items']);
+        $this->assertSame('product', $server[0]['custom_data']['content_type']);
+        $this->assertSame([hash('sha256', '8801712345678')], $server[0]['user_data']['ph']);
+        $this->assertSame([hash('sha256', 'করিম')], $server[0]['user_data']['fn']);
+
+        // Refresh: no second Purchase.
+        preg_match('/MoslaPixelConfig = (.*?);<\/script>/s', $this->get(route('order.success', $order->order_number))->getContent(), $m);
+        $this->assertNotContains('Purchase', array_column(json_decode($m[1], true)['queue'], 'name'));
+
+        // The same guest is matched on later pages, hashed only.
+        $home = $this->get('/')->getContent();
+        $this->assertStringContainsString(hash('sha256', '8801712345678'), $home);
+        $this->assertStringNotContainsString('01712345678', $home);
+    }
+
+    public function test_guest_is_unknown_before_the_form_and_admin_is_told_events_are_off(): void
+    {
+        \App\Models\MarketingSetting::current()->fill(['pixel_enabled' => true, 'pixel_ids' => ['123456789012345'], 'track_admin_users' => false])->save();
+        $this->start();
+        $this->get(route('checkout.review'))->assertSee('"name":"InitiateCheckout"', false)->assertDontSee('"ph":', false)->assertDontSee('ইভেন্ট Meta-তে যাচ্ছে না');
+        $this->post(route('checkout.address.store'), $this->form());
+        $this->get(route('checkout.payment'))->assertSee('"ph":', false);
+        $this->actingAs($this->admin())->get(route('checkout.review'))->assertDontSee('MoslaPixelConfig', false)->assertSee('ইভেন্ট Meta-তে যাচ্ছে না');
     }
 
     public function test_minimum_order_is_told_before_the_form_not_after_it(): void

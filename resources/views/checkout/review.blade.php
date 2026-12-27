@@ -5,6 +5,7 @@
 @section('content')
 <div class="max-w-3xl mx-auto px-4 py-6">
 
+    @include('partials.marketing.admin-not-tracked')
     @include('checkout.partials.steps', ['active' => 'review'])
 
     @if(session('error'))

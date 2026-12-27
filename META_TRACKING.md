@@ -16,12 +16,15 @@ Purchase `value` = order grand total (delivery and discount included); `order_id
 | Search | ✔ | – | – | home search settled (1.5 s) / Enter, ≥ 2 chars |
 | AddToWishlist | ✔ (next page) | ✔ | `wl-…` | new wishlist row created |
 | AddToCart | ✔ | ✔ (`POST /meta/add-to-cart`, values re-derived server-side) | `atc-…` | new cart line or quantity increase |
-| InitiateCheckout | ✔ | ✔ | `ic-…` | review step (once per unchanged cart / 30 min) |
+| InitiateCheckout | ✔ | ✔ | `ic-…` | checkout page, every load; a reload of the same cart within 30 min reuses the event id (Meta counts one) and sends no second server copy |
 | AddPaymentInfo | ✔ deferred | – | `pi-…` | "Place order" pressed with a payment method |
 | Purchase | ✔ success page, once | ✔ at order creation | order number | order placed (see below) |
 | Lead | ✔ | ✔ (+ bot leads CAPI only) | `lead-{id}` / `lead-combo-{id}` | wholesale / combo enquiry saved |
 | CompleteRegistration | ✔ | ✔ | `reg-{userId}` | self-registration only |
 | Contact | ✔ | ✔ (`POST /meta/contact`) | `ct-…` | WhatsApp / tel / Messenger (m.me) link click |
+
+**Matching:** hashed phone / name (first + last) / email / customer id go into `fbq('init')` and `user_data` once the visitor is known: a signed-in customer, or a guest after the checkout form (kept in their session). New visitors get `_fbp` / `_fbc` from the server (`CaptureMarketingSource`), so the first server ViewContent already matches the browser's.
+**Logged-in admins send nothing** (unless enabled); checkout and the success page tell them so. Test in an incognito window.
 
 Vendor pixels are browser-only; their event ids are `{id}-v{vendorId}`.
 

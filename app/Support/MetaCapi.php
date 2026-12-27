@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Log;
 class MetaCapi
 {
     public const GRAPH_URL = 'https://graph.facebook.com';
+    public const GUEST_KEY = 'meta_guest_contact';
 
     /** CAPI is configured and this visitor may be tracked (same admin exclusion as the pixel). */
     public static function enabled(bool $humanOnly = false): bool
@@ -215,7 +216,7 @@ class MetaCapi
     {
         $data = ['country' => [self::hash('bd')]];
         if ($withRequest) {
-            $contact += self::signedInContact(); // fills only what the caller did not supply
+            $contact = array_filter($contact) + self::knownContact(); // fills only what the caller did not supply
         }
 
         if (($phone = Phone::normalize($contact['phone'] ?? null)) && Phone::isValidBd($phone)) {
@@ -225,10 +226,12 @@ class MetaCapi
         if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $data['em'] = [self::hash($email)];
         }
-        $first = preg_split('/\s+/u', trim((string) ($contact['name'] ?? '')))[0] ?? '';
-        $first = mb_strtolower(preg_replace('/[\p{P}\p{S}\d]+/u', '', $first));
-        if ($first !== '') {
-            $data['fn'] = [self::hash($first)];
+        $words = preg_split('/\s+/u', trim((string) ($contact['name'] ?? '')));
+        foreach (['fn' => $words[0], 'ln' => count($words) > 1 ? end($words) : ''] as $key => $word) {
+            $word = mb_strtolower(preg_replace('/[\p{P}\p{S}\d]+/u', '', $word));
+            if ($word !== '') {
+                $data[$key] = [self::hash($word)];
+            }
         }
         if (! empty($contact['external_id'])) {
             $data['external_id'] = [self::hash((string) $contact['external_id'])];
@@ -250,6 +253,26 @@ class MetaCapi
         }
 
         return array_filter($data, fn ($v) => $v !== '' && $v !== null);
+    }
+
+    /** What a guest typed at checkout, kept in their own session so later events can be matched too. */
+    public static function rememberGuest(?string $phone, ?string $name, ?string $email = null): void
+    {
+        self::safely(function () use ($phone, $name, $email) {
+            if (! auth()->check()) {
+                session([self::GUEST_KEY => array_filter(compact('phone', 'name', 'email')) + (array) session(self::GUEST_KEY, [])]);
+            }
+        });
+    }
+
+    /** Signed-in customer, else the guest details from this session. */
+    private static function knownContact(): array
+    {
+        if (auth()->check()) {
+            return self::signedInContact();
+        }
+
+        return request()->hasSession() ? (array) session(self::GUEST_KEY, []) : [];
     }
 
     /** Identifiers of the signed-in customer (never admins), for events that carry no form data. */

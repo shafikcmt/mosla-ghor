@@ -103,6 +103,21 @@ class MetaPixel
         self::save($state);
     }
 
+    /**
+     * Advanced matching for fbq('init') on the platform pixel(s): SHA-256 hashes only, and only
+     * when this visitor is known (signed-in customer, or a guest who filled in the checkout).
+     */
+    public static function advancedMatching(): array
+    {
+        try {
+            $hashed = array_intersect_key(MetaCapi::userData([]), array_flip(['ph', 'em', 'fn', 'ln', 'external_id', 'country']));
+        } catch (\Throwable) {
+            return [];
+        }
+
+        return count($hashed) > 1 ? array_map(fn ($v) => $v[0], $hashed) : []; // country alone identifies nobody
+    }
+
     /** @return string[] */
     public static function platformIds(): array
     {
@@ -377,8 +392,9 @@ class MetaPixel
 
     /**
      * InitiateCheckout — the customer reached the order-review step. Browser + Conversions API,
-     * one shared event id. A refresh / back-navigation with an unchanged cart inside 30 minutes
-     * is ignored (session fingerprint), and the fingerprint is cleared when an order is placed.
+     * one shared event id. Every load fires in the browser; a refresh / back-navigation with an
+     * unchanged cart inside 30 minutes reuses the first event id (session fingerprint), so Meta
+     * counts it once, and the server copy is not sent again. Placing an order clears the fingerprint.
      */
     public static function initiateCheckout(iterable $items): void
     {
@@ -394,12 +410,13 @@ class MetaPixel
 
         $fingerprint = md5(json_encode(array_map(fn ($l) => [$l['id'], $l['quantity'], $l['line_total']], $lines)));
         $seen = session(self::CHECKOUT_KEY);
-        if (is_array($seen) && ($seen['fp'] ?? null) === $fingerprint && time() - (int) ($seen['at'] ?? 0) < 1800) {
+        if (is_array($seen) && ! empty($seen['id']) && ($seen['fp'] ?? null) === $fingerprint && time() - (int) ($seen['at'] ?? 0) < 1800) {
+            self::emitCart('InitiateCheckout', $lines, $seen['id'], false);
             return;
         }
-        session([self::CHECKOUT_KEY => ['fp' => $fingerprint, 'at' => time()]]);
-
         $eventId = self::newEventId('ic');
+        session([self::CHECKOUT_KEY => ['fp' => $fingerprint, 'at' => time(), 'id' => $eventId]]);
+
         self::emitCart('InitiateCheckout', $lines, $eventId, false);
         if ($platformLines = self::platformLines($lines)) {
             MetaCapi::cartEvent('InitiateCheckout', $eventId, self::cartParams($platformLines));

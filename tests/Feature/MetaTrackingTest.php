@@ -136,7 +136,8 @@ const box = { value: '', _l: {}, addEventListener(t, f) { (this._l[t] = this._l[
 const fire = (t, ev) => (box._l[t] || []).forEach(f => f(ev || {}));
 const document = { readyState: 'complete', querySelector: () => ({ getAttribute: () => 'tok' }),
     getElementById: id => id === 'hm-product-search' ? box : null, addEventListener(t, f) { listeners[t] = f; } };
-const window = { MoslaPixelConfig: input.config, fbq: (...a) => calls.push(a),
+const store = {};
+const window = { localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, MoslaPixelConfig: input.config, fbq: (...a) => calls.push(a),
     fetch: (u, o) => { fetches.push({ u, body: JSON.parse(o.body) }); return Promise.resolve({}); },
     msCart: { get: () => items, replace: n => { items = n; } } };
 const ctx = { window, document, Date, Math, JSON, parseInt, parseFloat, String,
@@ -256,9 +257,9 @@ JS;
         $this->assertSame($ic[0]['eventID'], $capi[0]['event_id']);
         $this->assertEquals($p, $capi[0]['custom_data']);
 
-        // Refresh with the same cart: no second conversion event, browser or server.
+        // Refresh with the same cart: the browser fires again with the SAME id (Meta counts it once); no new server copy.
         $cfg = $this->config($this->get('/checkout/review')->assertOk()->getContent());
-        $this->assertSame([], $this->browser($cfg, 'InitiateCheckout'));
+        $this->assertSame([$ic[0]['eventID']], array_column($this->browser($cfg, 'InitiateCheckout'), 'eventID'));
         $this->assertCount(1, $this->sent('InitiateCheckout'));
 
         // A changed cart is a new checkout intent.
@@ -533,9 +534,10 @@ JS;
         $this->assertSame([hash('sha256', '8801712345678')], $ud['ph']);
         $this->assertSame([hash('sha256', 'rahim@example.com')], $ud['em']);
         $this->assertSame([hash('sha256', 'rahim')], $ud['fn']);
+        $this->assertSame([hash('sha256', 'uddin')], $ud['ln']);
         $this->assertSame([hash('sha256', 'bd')], $ud['country']);
         $this->assertSame([hash('sha256', '42')], $ud['external_id']);
-        foreach (['ln', 'ct', 'st', 'zp', 'db', 'ge'] as $never) {
+        foreach (['ct', 'st', 'zp', 'db', 'ge'] as $never) {
             $this->assertArrayNotHasKey($never, $ud);
         }
         $this->assertArrayNotHasKey('client_ip_address', $ud, 'no request context when withRequest=false');
@@ -553,6 +555,31 @@ JS;
         $this->assertSame('127.0.0.1', $ud['client_ip_address']);
         $this->assertSame('Mozilla/5.0 TestPhone', $ud['client_user_agent']);
 
+    }
+
+    public function test_first_visit_gets_meta_ids_that_the_server_view_content_shares(): void
+    {
+        $this->enable();
+        $response = $this->get('/products/admin-cumin?fbclid=IwAR_new-1')->assertOk();
+        $cookies = collect($response->headers->getCookies())->keyBy(fn ($c) => $c->getName());
+        $this->assertMatchesRegularExpression('/^fb\.1\.\d{13}\.\d{10}$/', $cookies['_fbp']->getValue());
+        $this->assertFalse($cookies['_fbp']->isHttpOnly(), 'fbevents.js must be able to read it');
+        $ud = $this->sent('ViewContent')[0]['user_data'];
+        $this->assertSame($cookies['_fbp']->getValue(), $ud['fbp']);
+        $this->assertSame($cookies['_fbc']->getValue(), $ud['fbc']);
+        $this->assertStringEndsWith('.IwAR_new-1', $ud['fbc']);
+
+        // Existing ids are never replaced.
+        $again = $this->withUnencryptedCookies(['_fbp' => 'fb.1.1700000000000.123456789', '_fbc' => 'fb.1.1700000000000.IwAR_new-1'])->get('/products/admin-cumin?fbclid=IwAR_new-1');
+        $this->assertEmpty(array_filter($again->headers->getCookies(), fn ($c) => str_starts_with($c->getName(), '_fb')));
+    }
+
+    public function test_purchase_restored_from_browser_cache_is_not_sent_twice(): void
+    {
+        $cfg = ['platform' => [self::PLATFORM], 'vendors' => new \stdClass(), 'productVendors' => new \stdClass(),
+            'queue' => array_fill(0, 2, ['pixel' => self::PLATFORM, 'name' => 'Purchase', 'params' => ['value' => 1], 'eventID' => 'MSL-1'])];
+        $js = $this->runJs($cfg, '');
+        $this->assertCount(1, array_filter($js['calls'], fn ($c) => $c[2] === 'Purchase'));
     }
 
     public function test_fbclid_is_the_fbc_fallback_when_no_cookie_exists(): void

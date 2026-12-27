@@ -59,6 +59,7 @@ Steadfast ও multi-courier driver, ভেন্ডর pickup point ও parcel, 
   - শুধু মোবাইল নম্বরে ট্র্যাক করলে পুরো অর্ডার নম্বর দেখানো যাবে না, কারণ রসিদ পেজ অর্ডার নম্বর দিয়েই খোলে।
   - বিবরণ Markdown হিসেবে দেখায় (`App\Support\ProductText`); পুরোনো "Nafi Halal Food" নাম migration দিয়ে বাদ, আগের লেখা `storage/app/private/backups/`-এ।
   - Messenger ক্লিকেও Meta `Contact`; CAPI token `.env`-এর `META_CAPI_ACCESS_TOKEN`-এ রাখা যায়।
+  - Meta: InitiateCheckout প্রতি লোডে (একই কার্টে একই event id), গেস্টের হ্যাশ করা ফোন/নাম ম্যাচিং, প্রথম ভিজিটেই `_fbp`/`_fbc`। লগইন করা অ্যাডমিনের ইভেন্ট যায় না, চেকআউটে সেটা এখন লেখা দেখায় (`META_TRACKING.md`)।
   - ছোট ছবি (`App\Support\Thumb`, GD-তে WebP লাগে), কার্ডের পরের ছবি পরে লোড, ফন্ট আর পেজ আটকায় না।
 
 ## বাকি ও যাচাই না হওয়া কাজ
