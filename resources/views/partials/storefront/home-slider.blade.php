@@ -6,12 +6,12 @@
         @php
             $bannerLink = \App\Support\AnnouncementUrl::isValid($slide->link_url ?? '') ? $slide->link_url : null;
             $bannerTag = $bannerLink ? 'a' : 'div';
-            $mobileSrc = $slide->mobile_image_path ? \App\Support\ProductMedia::url($slide->mobile_image_path) : null;
+            $mobileSrc = $slide->mobile_image_path ? \App\Support\Thumb::url($slide->mobile_image_path, 800) : null;
         @endphp
         <{{ $bannerTag }} class="hm-slide hm-slide-banner {{ $mobileSrc ? 'has-mobile' : '' }} {{ $loop->first ? 'is-current' : '' }}" data-slide @unless($bannerLink) role="group" @endunless aria-roledescription="slide" aria-label="{{ $loop->iteration }} / {{ $loop->count }}: {{ $slide->title }}" @if($bannerLink) href="{{ $bannerLink }}" @endif @if(!$loop->first) inert aria-hidden="true" @endif>
             @if($loop->first)<h1 id="home-title" class="sr-only">{{ $slide->title }}</h1>@endif
             <picture>
-                @if($mobileSrc)<source media="(max-width: 767px)" srcset="{{ $mobileSrc }}">@endif
+                <source media="(max-width: 767px)" srcset="{{ $mobileSrc ?: \App\Support\Thumb::url($slide->image_path, 800) }}">
                 <img src="{{ \App\Support\ProductMedia::url($slide->image_path) }}" alt="{{ $slide->title }}" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif decoding="async">
             </picture>
         </{{ $bannerTag }}>
@@ -30,7 +30,7 @@
                 </div>
             </div>
             <div class="hm-hero-display hm-hero-banner">
-                <img class="product-artwork" src="{{ \App\Support\ProductMedia::url($slide->image_path) }}" alt="{{ $slide->title }}" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
+                <img class="product-artwork" src="{{ \App\Support\Thumb::url($slide->image_path, 800) }}" alt="{{ $slide->title }}" @if($loop->first) fetchpriority="high" @else loading="lazy" @endif onerror="this.onerror=null;this.src='{{ asset('images/product-placeholder.svg') }}'">
             </div>
         </div>
         @endif

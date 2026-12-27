@@ -46,9 +46,20 @@ class MetaCapi
         return $ua === '' || preg_match('/bot|crawl|spider|slurp|facebookexternalhit|facebot|preview|headless|lighthouse|pingdom|monitor/i', $ua) === 1;
     }
 
-    /** Decrypted token, or null (missing, or unreadable after an APP_KEY change). */
+    /** Token from the server environment (META_CAPI_ACCESS_TOKEN), or null. */
+    public static function envToken(): ?string
+    {
+        $token = trim((string) config('services.meta.capi_access_token'));
+
+        return $token !== '' ? $token : null;
+    }
+
+    /** Environment token first, else the encrypted one from Admin → Marketing; null when neither is readable. */
     public static function token(?MarketingSetting $settings): ?string
     {
+        if ($envToken = self::envToken()) {
+            return $envToken;
+        }
         if (! $settings) {
             return null;
         }

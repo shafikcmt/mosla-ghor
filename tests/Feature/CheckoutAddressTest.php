@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{BdDivision, BdDistrict, BdUpazila, BdUnion, CustomerAddress, DeliveryZone, Order, Product, User};
+use App\Models\{BdDivision, BdDistrict, BdUpazila, BdUnion, CustomerAddress, DeliverySetting, DeliveryZone, Order, Product, User, WebsiteSetting};
 use App\Services\CheckoutService;
 use Tests\TestCase;
 
@@ -42,7 +42,7 @@ class CheckoutAddressTest extends TestCase
     public function test_guest_can_save_review_pay_and_order_without_upazila(): void
     {
         $this->get(route('checkout.review'))->assertOk()->assertDontSee('ca-upazila', false)->assertDontSee('BD_UPAZILAS', false);
-        $this->post(route('checkout.address.store'), $this->address)->assertRedirect(route('checkout.review'))->assertSessionHasNoErrors();
+        $this->post(route('checkout.address.store'), $this->address)->assertRedirect(route('checkout.payment'))->assertSessionHasNoErrors();
         $saved = session('checkout.guest_address');
         $this->assertNull($saved['bd_upazila_id']);
         $this->assertSame($this->address['bd_division_id'], $saved['bd_division_id']);
@@ -118,6 +118,10 @@ class CheckoutAddressTest extends TestCase
 
     public function test_remaining_fields_are_required_on_checkout_and_saved_addresses(): void
     {
+        // Region and area are required only when the admin asks for them.
+        foreach (['checkout_ask_region', 'checkout_ask_location'] as $key) {
+            WebsiteSetting::updateOrCreate(['key' => $key], ['value' => '1']);
+        }
         $this->actingAs(User::factory()->create(['role' => 'customer']));
         foreach (['checkout.address.store', 'customer.addresses.store'] as $route) {
             foreach (array_keys($this->address) as $field) {
@@ -151,6 +155,9 @@ class CheckoutAddressTest extends TestCase
             $location->update(['delivery_charge' => 80]);
             $this->assertSame(80.0, $service->resolveCharge($zone->id, $location->id, 100)['delivery_charge']);
             $zone->update(['free_delivery_minimum_amount' => 500]);
+            DeliverySetting::current()->update(['enable_free_delivery' => false]);
+            $this->assertSame(80.0, $service->resolveCharge($zone->id, $location->id, 500)['delivery_charge']);
+            DeliverySetting::current()->update(['enable_free_delivery' => true]);
             $this->assertSame(0.0, $service->resolveCharge($zone->id, $location->id, 500)['delivery_charge']);
         }
     }

@@ -9,7 +9,7 @@
     $mpConfig['queue'] = \App\Support\MetaPixel::events();
 @endphp
 <script>window.MoslaPixelConfig = @json($mpConfig);</script>
-<script src="{{ asset('js/mosla-pixel.js') }}?v=20261016" defer></script>
+<script src="{{ asset('js/mosla-pixel.js') }}?v={{ @filemtime(public_path('js/mosla-pixel.js')) }}" defer></script>
 @foreach(\App\Support\MetaPixel::platformIds() as $mpId)
 <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id={{ $mpId }}&amp;ev=PageView&amp;noscript=1"></noscript>
 @endforeach

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * Server copies (Conversions API) of two browser-only actions: AddToCart (the cart lives in
- * localStorage) and Contact (WhatsApp / phone click). The browser supplies only ids it already
+ * localStorage) and Contact (WhatsApp / phone / Messenger click). The browser supplies only ids it already
  * generated; every price, product and vendor decision is re-derived here, so a forged request
  * cannot push arbitrary values into the dataset. Always answers 204 — tracking never blocks the UI.
  */
@@ -41,7 +41,7 @@ class MetaEventController extends Controller
     {
         $data = $request->validate([
             'event_id' => self::EVENT_ID,
-            'method' => ['required', 'in:whatsapp,phone'],
+            'method' => ['required', 'in:whatsapp,phone,messenger'],
         ]);
 
         if (MetaPixel::active()) {

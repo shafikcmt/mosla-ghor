@@ -87,3 +87,10 @@ Admin → জেনারেল সেটিং → ছবি কম্প্র
 docker compose exec app php artisan images:optimize-existing          # dry run: lists savings
 docker compose exec app php artisan images:optimize-existing --apply  # backs up to storage/app/image-backups/<date>/
 ```
+
+## 7. Small copies for phones (automatic)
+
+With WebP in GD the site makes 160/480/800px copies of uploaded images in
+`storage/app/public/thumbs/` after a page is sent (up to 6 per request) and uses them from the
+next visit (`App\Support\Thumb`). Without WebP nothing is generated and the originals are shown.
+The folder can be deleted at any time; it refills itself.

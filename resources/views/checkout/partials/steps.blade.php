@@ -2,7 +2,7 @@
 @php
     $steps = [
         ['key' => 'cart',    'label' => 'কার্ট',    'done' => true],
-        ['key' => 'review',  'label' => 'রিভিউ',   'done' => $active === 'payment'],
+        ['key' => 'review',  'label' => 'ঠিকানা',   'done' => $active === 'payment'],
         ['key' => 'payment', 'label' => 'পেমেন্ট', 'done' => false],
     ];
 @endphp

@@ -50,6 +50,15 @@ Steadfast ও multi-courier driver, ভেন্ডর pickup point ও parcel, 
   - কাস্টমারের বাতিল ও Trash-এ স্টক ফেরত আসে (মাল বেরিয়ে গেলে নয়)। বাতিল অর্ডার আবার চালু বা Trash থেকে Restore করলে স্টক আবার কাটে।
   - Quote confirm-এ স্টক কম থাকলে অর্ডার আটকায় না; কুরিয়ারে পাঠানোর সময় অ্যাডমিনকে স্টক ঠিক করতে বলে।
   - মোট টাকা `Order::refreshTotals()` (ছাড়সহ), কুরিয়ারের COD `Order::codAmount()` (অগ্রিম বাদে)।
+- **বিজ্ঞাপনের ক্লিক থেকে অর্ডার** (branch `claude/vigilant-babbage-rgc6mn`, ২টি নতুন migration):
+  - লগইন ছাড়া অর্ডার: নাম, মোবাইল, ঠিকানা, জোন, নোট। বিভাগ/জেলা ও এলাকা চাওয়া হবে কিনা অ্যাডমিনে সুইচ। হোমের পুরোনো order modal বাদ, সব অর্ডার `/checkout` দিয়ে যায়।
+  - সেটিং: `App\Support\StoreSettings` (Admin → চেকআউট ও স্টোর তথ্য)। খালি ব্যবসার তথ্য কাস্টমার দেখে না, শুধু লগইন করা অ্যাডমিন "পূরণ করুন" দেখে।
+  - ডেলিভারি চার্জ, দিন ও ফ্রি ডেলিভারি Admin → ডেলিভারি সেটিং-এ; হিসাব শুধু `DeliveryZone::chargeFor()` / `freeDeliveryFrom()`। ফ্রি ডেলিভারি ডিফল্ট বন্ধ।
+  - ন্যূনতম অর্ডার `CheckoutService::minimumShortfall()` (ডেলিভারিসহ মোট); কম হলে ফর্মের আগেই জানায়।
+  - শুধু মোবাইল নম্বরে ট্র্যাক করলে পুরো অর্ডার নম্বর দেখানো যাবে না, কারণ রসিদ পেজ অর্ডার নম্বর দিয়েই খোলে।
+  - বিবরণ Markdown হিসেবে দেখায় (`App\Support\ProductText`); পুরোনো "Nafi Halal Food" নাম migration দিয়ে বাদ, আগের লেখা `storage/app/private/backups/`-এ।
+  - Messenger ক্লিকেও Meta `Contact`; CAPI token `.env`-এর `META_CAPI_ACCESS_TOKEN`-এ রাখা যায়।
+  - ছোট ছবি (`App\Support\Thumb`, GD-তে WebP লাগে), কার্ডের পরের ছবি পরে লোড, ফন্ট আর পেজ আটকায় না।
 
 ## বাকি ও যাচাই না হওয়া কাজ
 
@@ -65,7 +74,9 @@ Steadfast ও multi-courier driver, ভেন্ডর pickup point ও parcel, 
 | Meta Business Suite | Away message চালু ও paykari/khochra auto-reply সাজানোর গাইড দেওয়া হয়েছে |
 | Meta catalog | Commerce Manager-এ feed যোগ (`META_TRACKING.md`-র launch checklist) |
 | Hero banner | Admin → Hero Slides → "শুধু ছবি" দিয়ে banner আপলোড (desktop 1920×600, mobile 1080×720) |
-| Server PHP/nginx | upload limit ও WebP (`SERVER_IMAGE_SETUP.md`), ঐচ্ছিক |
+| Server PHP/nginx | upload limit ও WebP (`SERVER_IMAGE_SETUP.md`)। WebP থাকলে ফোনে ছোট ছবি যায়, সাইট দ্রুত হয় |
+| ব্যবসার তথ্য | Admin → চেকআউট ও স্টোর তথ্য: ঠিকানা, ইমেইল, সময়, ট্রেড লাইসেন্স, ফেরতের খরচ; ডেলিভারি সেটিং-এ দিন |
+| Meta Test Events | আসল Pixel-এ ইভেন্ট পৌঁছায় কিনা মালিক Events Manager-এ দেখবেন |
 | অ্যাডমিন সাইডবার | বাংলা করা হয়েছে, পেজের ভেতরের কিছু শিরোনাম ইংরেজি থাকতে পারে |
 
 ## Branch

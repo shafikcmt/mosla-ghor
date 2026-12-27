@@ -43,6 +43,20 @@ class CheckoutService
         return $packs;
     }
 
+    /**
+     * How much is still missing to reach the minimum order (0 = fine). Counted on the order
+     * total including packaging and delivery, before any payment discount; fixed combos are exempt.
+     */
+    public static function minimumShortfall(float $subtotal, float $deliveryCharge, bool $isCombo = false): float
+    {
+        if ($isCombo) {
+            return 0.0;
+        }
+        $settings = \App\Models\PriceSetting::current();
+
+        return max(0.0, (float) $settings->minimum_order_amount - $subtotal - (float) $settings->default_packaging_cost - $deliveryCharge);
+    }
+
     public function resolveItems(?int $comboId, array $priceIds): array
     {
         if ($comboId) {
@@ -168,20 +182,21 @@ class CheckoutService
     /**
      * Resolve + validate a delivery zone/location and compute the charge.
      *
-     * @return array{zone: DeliveryZone, location: DeliveryLocation, delivery_charge: float, packaging: float}
+     * @return array{zone: DeliveryZone, location: ?DeliveryLocation, delivery_charge: float, packaging: float}
      */
-    public function resolveCharge(int $zoneId, int $locationId, float $subtotal): array
+    public function resolveCharge(int $zoneId, ?int $locationId, float $subtotal): array
     {
         $zone = DeliveryZone::where('id', $zoneId)->where('is_active', true)->first();
         if (! $zone) {
             throw new CheckoutException('ডেলিভারি জোন পাওয়া যায়নি বা নিষ্ক্রিয়।', 'delivery_zone_id');
         }
 
-        $location = DeliveryLocation::where('id', $locationId)
+        // The area is optional unless the checkout asks for it; one that is sent must be real.
+        $location = $locationId ? DeliveryLocation::where('id', $locationId)
             ->where('zone_id', $zone->id)
             ->where('is_active', true)
-            ->first();
-        if (! $location) {
+            ->first() : null;
+        if (! $location && ($locationId || \App\Support\StoreSettings::askLocation())) {
             throw new CheckoutException('ডেলিভারি এলাকা পাওয়া যায়নি বা নিষ্ক্রিয়।', 'delivery_location_id');
         }
 

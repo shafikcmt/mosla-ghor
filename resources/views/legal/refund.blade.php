@@ -38,6 +38,18 @@
     </ul>
 </section>
 
+@php $returnShipping = \App\Support\StoreSettings::text('return_shipping_rule'); @endphp
+@if($returnShipping !== '' || \App\Support\StoreSettings::viewerIsAdmin())
+<section id="return-shipping">
+    <h2>ফেরত পাঠানোর খরচ / Return shipping cost</h2>
+    @if($returnShipping !== '')
+    <p>{{ $returnShipping }}</p>
+    @else
+    @include('partials.storefront.admin-todo', ['todo' => 'ফেরত পাঠানোর কুরিয়ার খরচ কে দেবে', 'todoUrl' => route('admin.store-settings.index')])
+    @endif
+</section>
+@endif
+
 <section>
     <h2>কীভাবে জানাবেন / How to claim</h2>
     <p>নিচের যোগাযোগ মাধ্যমে অর্ডার নম্বর ও ছবিসহ জানান। <span class="en">Contact us below with your order number and photos.</span></p>

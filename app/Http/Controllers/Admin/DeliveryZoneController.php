@@ -75,6 +75,7 @@ class DeliveryZoneController extends Controller
             'zone_type'                    => 'required|in:inside_dhaka,outside_dhaka,custom',
             'delivery_charge'              => 'required|numeric|min:0',
             'free_delivery_minimum_amount' => 'nullable|numeric|min:0',
+            'delivery_days'                => 'nullable|string|max:60',
             'sort_order'                   => 'nullable|integer|min:0',
         ]);
 
@@ -83,6 +84,8 @@ class DeliveryZoneController extends Controller
             'zone_type'                    => $request->zone_type,
             'delivery_charge'              => $request->delivery_charge,
             'free_delivery_minimum_amount' => $request->free_delivery_minimum_amount ?: null,
+            'delivery_days'                => $request->delivery_days ?: null,
+            'free_delivery_enabled'        => $request->boolean('free_delivery_enabled', true),
             'is_active'                    => $request->boolean('is_active'),
             'sort_order'                   => $request->sort_order ?: null,
         ];

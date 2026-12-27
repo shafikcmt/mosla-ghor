@@ -158,18 +158,18 @@ Route::get('/robots.txt', function () {
 Route::get('/products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
 
 // Meta Conversions API copies of browser-only actions (AddToCart, Contact). Server re-derives all values.
-Route::post('/meta/add-to-cart', [\App\Http\Controllers\MetaEventController::class, 'addToCart'])->middleware('throttle:60,1')->name('meta.add-to-cart');
-Route::post('/meta/contact', [\App\Http\Controllers\MetaEventController::class, 'contact'])->middleware('throttle:30,1')->name('meta.contact');
+Route::post('/meta/add-to-cart', [\App\Http\Controllers\MetaEventController::class, 'addToCart'])->middleware('throttle:60,1,meta-cart')->name('meta.add-to-cart');
+Route::post('/meta/contact', [\App\Http\Controllers\MetaEventController::class, 'contact'])->middleware('throttle:30,1,meta-contact')->name('meta.contact');
 Route::post('/products/{product:slug}/reviews', [ProductController::class, 'storeReview'])->middleware('guest.allowed:review')->name('products.reviews.store');
 
 // Public wholesale enquiry (guest or logged-in). Rate-limited for abuse safety.
 Route::post('/products/{product:slug}/enquiry', [ProductController::class, 'storeEnquiry'])
-    ->middleware(['throttle:10,1', 'guest.allowed:enquiry'])
+    ->middleware(['throttle:10,1,enquiry', 'guest.allowed:enquiry'])
     ->name('products.enquiry.store');
 
 // Public Paykari combo (bulk) enquiry — guest or logged-in.
 Route::post('/paykari-combo/enquiry', [\App\Http\Controllers\Customer\PaykariComboEnquiryController::class, 'store'])
-    ->middleware(['throttle:10,1', 'guest.allowed:enquiry'])
+    ->middleware(['throttle:10,1,enquiry', 'guest.allowed:enquiry'])
     ->name('paykari-combo.enquiry.store');
 
 // Public wholesale enquiry bag (manage multiple products + submit). Guest allowed.
@@ -179,7 +179,7 @@ Route::get('/wholesale/enquiry-bag', [ProductController::class, 'enquiryBag'])->
 Route::get('/wholesale/variants', [ProductController::class, 'variantsLookup'])->name('wholesale.variants');
 
 // Retail pack sizes for products in the cart drawer (pack-size dropdown). Read-only JSON.
-Route::get('/cart/packs', [ProductController::class, 'cartPacks'])->middleware('throttle:60,1')->name('cart.packs');
+Route::get('/cart/packs', [ProductController::class, 'cartPacks'])->middleware('throttle:60,1,cart-packs')->name('cart.packs');
 
 // Combo / box builder lives in the home-page section; this is a shareable entry point.
 Route::get('/combo', fn () => redirect('/#combo-builder'))->name('combo');
@@ -304,7 +304,7 @@ Route::name('customer.')->group(function () {
 
 // ── Public order tracking ──────────────────────────────────────────────────
 Route::get('/track-order',  [TrackOrderController::class, 'index'])->name('track-order');
-Route::post('/track-order', [TrackOrderController::class, 'track'])->name('track-order.submit');
+Route::post('/track-order', [TrackOrderController::class, 'track'])->middleware('throttle:12,1,track-order')->name('track-order.submit');
 
 Route::get('/address/unions/{upazila}', [AddressController::class, 'unions'])->name('address.unions');
 
@@ -473,6 +473,8 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     Route::resource('hero-slides', \App\Http\Controllers\Admin\HeroSlideController::class)->except('show');
 
+    Route::get('store-settings', [\App\Http\Controllers\Admin\StoreSettingController::class, 'index'])->name('store-settings.index');
+    Route::post('store-settings', [\App\Http\Controllers\Admin\StoreSettingController::class, 'update'])->name('store-settings.update');
     Route::get('website-settings', [AdminWebsiteSettingController::class, 'index'])->name('website-settings.index');
     Route::post('website-settings', [AdminWebsiteSettingController::class, 'update'])->name('website-settings.update');
     Route::post('maintenance', [\App\Http\Controllers\Admin\MaintenanceSettingController::class, 'update'])->name('maintenance.update');

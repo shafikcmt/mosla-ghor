@@ -39,6 +39,7 @@ class PaymentSettingController extends Controller
             'rocket_enabled'           => $request->boolean('rocket_enabled'),
             'nagad_enabled'            => $request->boolean('nagad_enabled'),
             'instant_payment_enabled'  => $request->boolean('instant_payment_enabled'),
+            'instant_discount_enabled' => $request->boolean('instant_discount_enabled'),
             'instant_discount_type'    => $request->instant_discount_type,
             'instant_discount_value'   => $request->instant_discount_value,
             'instant_min_order_amount' => $request->instant_min_order_amount !== null && $request->instant_min_order_amount !== ''

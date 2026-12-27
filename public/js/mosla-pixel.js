@@ -6,7 +6,7 @@
 //   deferred            : AddPaymentInfo (sent by MoslaPixel.fire() when the customer submits the payment step)
 //   AddToCart           : cart add / quantity increase (event id shared with the server copy)
 //   Search              : settled product-search text (debounced / Enter)
-//   Contact             : WhatsApp / phone link clicks (event id shared with the server copy)
+//   Contact             : WhatsApp / phone / Messenger link clicks (event id shared with the server copy)
 (function () {
     var cfg = window.MoslaPixelConfig;
     if (!cfg) return;
@@ -155,7 +155,7 @@
     if (document.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', hookSearch);
     else hookSearch();
 
-    // 4) Contact: a click on a WhatsApp or phone link. Page views never fire it.
+    // 4) Contact: a click on a WhatsApp, phone or Messenger link. Page views never fire it.
     var lastContact = { method: '', at: 0 };
     if (typeof document.addEventListener === 'function') document.addEventListener('click', function (ev) {
         try {
@@ -163,7 +163,8 @@
             if (!a) return;
             var href = a.getAttribute('href') || '';
             var method = /^tel:/i.test(href) ? 'phone'
-                : (/^https?:\/\/(wa\.me|api\.whatsapp\.com|wa\.link)\//i.test(href) ? 'whatsapp' : '');
+                : (/^https?:\/\/(wa\.me|api\.whatsapp\.com|wa\.link)\//i.test(href) ? 'whatsapp'
+                : (/^https?:\/\/(m\.me|((www|m)\.)?messenger\.com|((www|m)\.)?facebook\.com\/(messages|m\.me))\//i.test(href) ? 'messenger' : ''));
             if (!method) return;
             var now = Date.now();
             if (lastContact.method === method && now - lastContact.at < 2000) return; // double click / bubbling

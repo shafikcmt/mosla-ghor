@@ -120,15 +120,23 @@
 
         {{-- Instant Payment offer (Meesho-style) --}}
         <div class="px-6 py-5 border-b border-gray-100">
-            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">ইনস্ট্যান্ট পেমেন্ট অফার</h3>
+            <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">মোবাইল পেমেন্ট (বিকাশ / নগদ / রকেট) ও ছাড়</h3>
 
             <label class="flex items-center gap-3 cursor-pointer p-3 border border-gray-200 rounded-lg hover:bg-gray-50 mb-4 max-w-md">
                 <input type="checkbox" name="instant_payment_enabled" value="1"
                        {{ $settings->instant_payment_enabled ? 'checked' : '' }}
                        class="w-4 h-4 accent-gray-800">
                 <div>
-                    <div class="text-sm font-semibold text-gray-700">Instant Payment চালু</div>
+                    <div class="text-sm font-semibold text-gray-700">মোবাইলে আগে পেমেন্ট করার অপশন চালু</div>
                     <div class="text-xs text-gray-400">আগে পেমেন্ট করলে ছাড় + দ্রুত ডেলিভারি (বিকাশ/নগদ/রকেট চালু থাকতে হবে)</div>
+                </div>
+            </label>
+
+            <label class="flex items-center gap-3 cursor-pointer p-3 border border-gray-200 rounded-lg hover:bg-gray-50 mb-4 max-w-md">
+                <input type="checkbox" name="instant_discount_enabled" value="1" {{ $settings->instant_discount_enabled ? 'checked' : '' }} class="w-4 h-4 accent-gray-800">
+                <div>
+                    <div class="text-sm font-semibold text-gray-700">আগে পেমেন্ট করলে ছাড় দেব</div>
+                    <div class="text-xs text-gray-400">বন্ধ করলে মোবাইল পেমেন্ট থাকবে, কিন্তু কোনো ছাড় হবে না। কত ছাড়, নিচে লিখুন।</div>
                 </div>
             </label>
 
@@ -162,7 +170,7 @@
                            class="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-600 mb-1.5">Instant ডেলিভারি (দিন)</label>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1.5">আগে পেমেন্ট করলে ডেলিভারি (দিন)</label>
                     <input type="text" name="instant_delivery_days"
                            value="{{ old('instant_delivery_days', $settings->instant_delivery_days) }}"
                            placeholder="২–৩"

@@ -9,7 +9,8 @@
     $codEnabled   = $settings->cash_on_delivery_enabled;
     $instantOk    = $settings->instantAvailable() && $instantDiscount >= 0;
     $manualMethods = $settings->manualMethods();
-    $methodLabels  = ['bkash' => 'বিকাশ', 'nagad' => 'নগদ', 'rocket' => 'রকেট'];
+    $methodLabels  = \App\Models\PaymentSetting::LABELS;
+    $codDays       = $zone->deliveryTimeText() ?? $settings->codDeliveryText();
 @endphp
 <div class="max-w-3xl mx-auto px-4 py-6">
 
@@ -27,7 +28,7 @@
         <div id="sum-body" class="hidden mt-3 space-y-2">
             <div class="text-gray-700">
                 <span class="font-semibold">{{ $address->name }}</span> · {{ $address->phone }}<br>
-                <span class="text-gray-500 text-xs">{{ $address->full_address }} — {{ $address->regionLine() }}</span>
+                <span class="text-gray-500 text-xs">{{ $address->full_address }} — {{ $address->placeLine() }}</span>
             </div>
             <div class="border-t border-gray-50 pt-2 space-y-1">
                 @foreach($items as $item)
@@ -67,14 +68,6 @@
         <input type="hidden" name="payment_mode" id="f-payment_mode" value="cod">
         <input type="hidden" name="payment_method" id="f-payment_method" value="cash_on_delivery">
 
-        {{-- Email (optional) — order tracking link + PDF invoice by email --}}
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
-            <label class="block text-xs text-gray-500 mb-1">ইমেইল <span class="text-gray-300">(ঐচ্ছিক)</span></label>
-            <input type="email" name="customer_email" value="{{ old('customer_email') }}" placeholder="you@example.com"
-                   class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d]">
-            <p class="text-[11px] text-gray-400 mt-1">দিলে অর্ডার ট্র্যাক করার লিংক ও ইনভয়েস email-এ পাবেন।</p>
-        </div>
-
         {{-- COD card --}}
         @if($codEnabled)
         <label class="block cursor-pointer">
@@ -82,9 +75,9 @@
             <div id="pay-card-cod" class="border-2 border-[#14532d] rounded-2xl p-4 bg-green-50/40 transition-colors">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="font-bold text-gray-800">Cash on Delivery</p>
-                        <p class="text-xs text-gray-500 mt-0.5">ডেলিভারির সময় পেমেন্ট করুন</p>
-                        <p class="text-xs text-gray-400 mt-0.5">আনুমানিক ডেলিভারি: {{ $settings->codDeliveryText() }}</p>
+                        <p class="font-bold text-gray-800 text-lg">💵 ক্যাশ অন ডেলিভারি</p>
+                        <p class="text-sm text-gray-600 mt-0.5">পণ্য হাতে পেয়ে টাকা দিন, আগে কিছু দিতে হবে না</p>
+                        <p class="text-xs text-gray-500 mt-0.5">আনুমানিক ডেলিভারি: {{ $codDays }}</p>
                     </div>
                     <div class="text-right">
                         <p class="font-bold text-[#14532d] text-lg">৳{{ number_format($codTotal, 0) }}</p>
@@ -101,11 +94,11 @@
             <div id="pay-card-instant" class="border-2 {{ $codEnabled ? 'border-gray-200' : 'border-[#14532d] bg-green-50/40' }} rounded-2xl p-4 transition-colors">
                 <div class="flex items-center justify-between">
                     <div>
-                        <p class="font-bold text-gray-800">Instant Payment
-                            @if($instantDiscount > 0)<span class="text-[11px] bg-amber-500 text-white px-2 py-0.5 rounded-full ml-1">Save ৳{{ number_format($instantDiscount, 0) }}</span>@endif
+                        <p class="font-bold text-gray-800">{{ $settings->manualMethodNames() }}
+                            @if($instantDiscount > 0)<span class="inline-block whitespace-nowrap text-[11px] bg-amber-500 text-white px-2 py-0.5 rounded-full ml-1">৳{{ number_format($instantDiscount, 0) }} ছাড়</span>@endif
                         </p>
-                        <p class="text-xs text-gray-500 mt-0.5">এখন পেমেন্ট করলে ছাড় পাবেন</p>
-                        <p class="text-xs text-gray-400 mt-0.5">দ্রুত ডেলিভারি: {{ $settings->instantDeliveryText() }}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">{{ $instantDiscount > 0 ? 'এখন পেমেন্ট করলে ছাড় পাবেন' : 'মোবাইল পেমেন্টে আগে টাকা পাঠিয়ে অর্ডার করুন' }}</p>
+                        <p class="text-xs text-gray-400 mt-0.5">আনুমানিক ডেলিভারি: {{ $settings->instantDeliveryText() }}</p>
                     </div>
                     <div class="text-right">
                         @if($instantDiscount > 0)<p class="text-xs text-gray-400 line-through">৳{{ number_format($codTotal, 0) }}</p>@endif
@@ -139,9 +132,27 @@
                 </div>
             </div>
         </label>
-        @elseif($settings->instant_payment_enabled)
-        <div class="border border-dashed border-gray-300 rounded-2xl p-4 text-sm text-gray-500">
-            Instant Payment এখন available নেই। অনুগ্রহ করে Cash on Delivery ব্যবহার করুন।
+        @endif
+
+        @if(\App\Support\StoreSettings::on('checkout_note_enabled'))
+        @guest
+        <input type="hidden" name="order_note" value="{{ $orderNote }}">
+        @else
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+            <label for="f-order_note" class="block text-xs text-gray-500 mb-1">নোট <span class="text-gray-400">(ঐচ্ছিক)</span></label>
+            <textarea name="order_note" id="f-order_note" rows="2" maxlength="500" placeholder="যেমন: বিকেল ৫টার পর ডেলিভারি দিন"
+                      class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#14532d]">{{ $orderNote }}</textarea>
+        </div>
+        @endguest
+        @endif
+
+        {{-- Email (optional) — order tracking link + PDF invoice by email --}}
+        @if(\App\Support\StoreSettings::on('checkout_email_enabled'))
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+            <label class="block text-xs text-gray-500 mb-1">ইমেইল <span class="text-gray-300">(ঐচ্ছিক)</span></label>
+            <input type="email" name="customer_email" value="{{ old('customer_email') }}" placeholder="you@example.com"
+                   class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#14532d]">
+            <p class="text-[11px] text-gray-400 mt-1">দিলে অর্ডার ট্র্যাক করার লিংক ও ইনভয়েস email-এ পাবেন।</p>
         </div>
         @endif
 
@@ -156,8 +167,11 @@
             <div class="space-y-1.5 text-gray-600">
                 <div class="flex justify-between"><span>পণ্যের মূল্য</span><span>৳{{ number_format($subtotal, 0) }}</span></div>
                 @if($packaging > 0)<div class="flex justify-between"><span>প্যাকেজিং</span><span>৳{{ number_format($packaging, 0) }}</span></div>@endif
-                <div class="flex justify-between"><span>পেমেন্ট ডিসকাউন্ট</span><span id="pd-discount" class="text-green-600">- ৳0</span></div>
-                <div class="flex justify-between"><span>ডেলিভারি চার্জ</span><span>৳{{ number_format($deliveryCharge, 0) }}</span></div>
+                <div class="{{ $instantOk && $instantDiscount > 0 ? 'flex' : 'hidden' }} justify-between"><span>পেমেন্ট ডিসকাউন্ট</span><span id="pd-discount" class="text-green-600">- ৳0</span></div>
+                <div class="flex justify-between"><span>ডেলিভারি চার্জ</span><span class="{{ $deliveryCharge > 0 ? '' : 'text-green-700 font-semibold' }}">{{ $deliveryCharge > 0 ? '৳'.number_format($deliveryCharge, 0) : 'ফ্রি' }}</span></div>
+                @if($freeFrom !== null && $deliveryCharge > 0 && $subtotal < $freeFrom)
+                <p class="text-xs text-green-700">আর ৳{{ number_format($freeFrom - $subtotal, 0) }}-এর পণ্য নিলে ডেলিভারি ফ্রি!</p>
+                @endif
                 <div class="border-t border-gray-100 pt-2 flex justify-between font-bold text-gray-800 text-base">
                     <span>অর্ডার মোট</span><span id="pd-total">৳{{ number_format($codTotal, 0) }}</span>
                 </div>
@@ -188,10 +202,18 @@ const PAY = {
     instantTotal: {{ $instantTotal }},
     discount:     {{ $instantDiscount }},
     numbers:      @json($payNumbers),
+    labels:       @json($methodLabels),
 };
 
 function money(n) { return '৳' + Math.round(n).toLocaleString('en-IN'); }
 
+// What was just ordered leaves the cart, so the next visit doesn't offer it again.
+function dropOrderedFromCart() {
+    try {
+        const ids = Array.from(document.querySelectorAll('#place-order-form input[name$="[price_id]"]')).map(i => String(i.value));
+        if (ids.length && window.msCart) window.msCart.replace(window.msCart.get().filter(x => !ids.includes(String(x.priceId))));
+    } catch (e) {}
+}
 function selectPay(mode) {
     document.getElementById('f-payment_mode').value = mode;
     const cod = document.getElementById('pay-card-cod');
@@ -226,7 +248,7 @@ function selectManual(method) {
     });
     const box = document.getElementById('manual-number');
     const num = PAY.numbers[method];
-    if (num) { document.getElementById('manual-number-text').textContent = method.toUpperCase() + ': ' + num; box.classList.remove('hidden'); }
+    if (num) { document.getElementById('manual-number-text').textContent = PAY.labels[method] + ': ' + num; box.classList.remove('hidden'); }
     else box.classList.add('hidden');
 }
 
@@ -257,7 +279,7 @@ document.getElementById('place-order-form')?.addEventListener('submit', function
         body: new FormData(this),
     }).then(async (res) => {
         const data = await res.json().catch(() => ({}));
-        if (res.ok && data.redirect) { window.location.href = data.redirect; return; }
+        if (res.ok && data.redirect) { dropOrderedFromCart(); window.location.href = data.redirect; return; }
         errBox.textContent = data.message || 'অর্ডার সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
         errBox.classList.remove('hidden');
         errBox.scrollIntoView({ behavior: 'smooth', block: 'center' });

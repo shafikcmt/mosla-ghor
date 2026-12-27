@@ -16,5 +16,5 @@ window.MoslaGtmConfig = @json(['currency' => \App\Support\Gtm::CURRENCY]);
     });
 })(@json($gtmEvents, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE));
 </script>
-<script src="{{ asset('js/mosla-datalayer.js') }}?v=20261203" defer></script>
+<script src="{{ asset('js/mosla-datalayer.js') }}?v={{ @filemtime(public_path('js/mosla-datalayer.js')) }}" defer></script>
 @endif
