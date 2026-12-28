@@ -17,7 +17,10 @@
 @php
     $seoWs     = $ws ?? \App\Models\WebsiteSetting::allKeyed();
     $seoUrl    = url('/').'/';
-    $seoImage  = \App\Support\ProductMedia::url($seoWs['og_image_url'] ?? ($seoWs['hero_image_url'] ?? null)) ?: asset('icons/icon-512.png');
+    // Only a real image file counts: a stray "/" in the setting used to become a broken share picture.
+    $seoImage  = collect([$seoWs['og_image_url'] ?? null, $seoWs['hero_image_url'] ?? null])
+        ->first(fn ($path) => preg_match('~\.(jpe?g|png|webp)(\?|$)~i', (string) $path) === 1);
+    $seoImage  = \App\Support\ProductMedia::url($seoImage) ?: asset('icons/icon-512.png');
     $seoPhone  = preg_replace('/\D/', '', $seoWs['whatsapp_number'] ?? '');
     $seoSame   = array_values(array_filter([$seoWs['facebook_page_url'] ?? null]));
     $seoLd = [

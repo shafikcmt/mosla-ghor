@@ -59,11 +59,22 @@ class MetaFeedTest extends TestCase
         $this->assertSame((string) $p->id, (string) $item->item_group_id);
         $this->assertSame('420.00 BDT', (string) $item->price);
         $this->assertSame('in stock', (string) $item->availability);
-        $this->assertSame(route('products.show', 'pesta'), (string) $item->link);
+        $this->assertSame(route('products.show', 'pesta').'?pack=100', (string) $item->link);
+
+        // The catalog link opens that pack; an unknown size falls back to the first one.
+        $active = fn (string $q) => preg_match('/class="pd-pack active[^>]*data-price-id="(\d+)"/s', $this->get('/products/pesta'.$q)->assertOk()->getContent(), $m) ? (int) $m[1] : null;
+        $this->assertSame([$b->id, $a->id, $a->id], [$active('?pack=1000'), $active('?pack=777'), $active('')]);
+        $this->assertStringContainsString('id="pd-sel-price" class="text-[#d97706] font-serif-bn text-3xl font-bold leading-none">৳3,800', $this->get('/products/pesta?pack=1000')->getContent());
         $this->assertStringContainsString('storage/products/images/pesta.jpg', (string) $item->image_link);
         $this->assertSame('পেস্তা বাদাম — ১০০ গ্রাম', (string) $item->title);
         $this->assertSame('খাঁটি পেস্তা & বাদাম', (string) $item->description); // tags stripped, & escaped properly
         $this->assertCount(2, $item->additional_image_link);
+    }
+
+    public function test_home_share_image_ignores_a_setting_that_is_not_an_image(): void
+    {
+        \App\Models\WebsiteSetting::updateOrCreate(['key' => 'hero_image_url'], ['value' => '/']);
+        $this->get('/')->assertSee('<meta property="og:image" content="'.asset('icons/icon-512.png').'">', false);
     }
 
     public function test_left_out_when_inactive_wholesale_only_out_of_stock_or_unusable(): void

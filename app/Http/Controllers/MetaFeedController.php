@@ -79,7 +79,8 @@ class MetaFeedController extends Controller
             'g:availability' => $product->isInStock() ? 'in stock' : 'out of stock',
             'g:condition' => 'new',
             'g:price' => number_format((float) $price->final_price, 2, '.', '').' BDT',
-            'g:link' => route('products.show', $product->slug),
+            // Opens with this very pack selected, so the page shows the price from the ad.
+            'g:link' => route('products.show', $product->slug).($price->product_variant_id || ! $price->quantity_gram ? '' : '?pack='.(int) $price->quantity_gram),
             'g:image_link' => $image,
             'g:brand' => trim((string) $product->brand) ?: $site,
             'g:product_type' => $product->category?->name_bn ?: null,
