@@ -47,11 +47,15 @@
     $showWholesale  = $isWholesale ? true : $hasWholesale;
     $lowestPack     = $hasRetail ? $retailPacks->sortBy('final_price')->first() : null;
     $lowestRetail   = $lowestPack ? (float) $lowestPack->final_price : null;
+    // An ad or catalog link can open a given pack: ?pack=500 (grams). Anything else = the first pack.
+    $askedPack      = $hasRetail && ctype_digit((string) request()->query('pack', '')) ? $retailPacks->firstWhere('quantity_gram', (int) request()->query('pack')) : null;
+    $startPack      = $askedPack ?? ($hasRetail ? $retailPacks->first() : null);
+    $shownPack      = $askedPack ?? $lowestPack; // tracked as the viewed item
     $moqLabel       = $product->moqLabel();
 
     // Meta Pixel ViewContent → platform (per scope) + this product's vendor only.
-    \App\Support\MetaPixel::viewContent($product, $lowestRetail, $lowestPack?->id);
-    \App\Support\Gtm::viewItem($product, $lowestPack); // GTM view_item (no price for wholesale-only)
+    \App\Support\MetaPixel::viewContent($product, $shownPack ? (float) $shownPack->final_price : null, $shownPack?->id);
+    \App\Support\Gtm::viewItem($product, $shownPack); // GTM view_item (no price for wholesale-only)
 
     // Enquiry is public (guest allowed). Autofill from the logged-in customer profile.
     $isCustomer   = auth()->check() && auth()->user()->role === 'customer';
@@ -330,7 +334,7 @@
         @if($hasRetail)
         <div class="mt-6 border-t border-gray-100 pt-5">
             <div class="flex items-end gap-2 flex-wrap">
-                <div id="pd-sel-price" class="text-[#d97706] font-serif-bn text-3xl font-bold leading-none">৳{{ number_format($retailPacks->first()->final_price, 0) }}</div>
+                <div id="pd-sel-price" class="text-[#d97706] font-serif-bn text-3xl font-bold leading-none">৳{{ number_format($startPack->final_price, 0) }}</div>
                 <div id="pd-unit-note" class="text-xs text-gray-400 pb-0.5 hidden"></div>
             </div>
 
@@ -340,7 +344,7 @@
             <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 @foreach($retailPacks as $i => $price)
                 <button type="button"
-                        class="pd-pack {{ $i === 0 ? 'active' : '' }} border border-green-100 bg-[#f0faf4] rounded-lg p-2 text-center transition-colors"
+                        class="pd-pack {{ $price->id === $startPack->id ? 'active' : '' }} border border-green-100 bg-[#f0faf4] rounded-lg p-2 text-center transition-colors"
                         data-price-id="{{ $price->id }}" data-price="{{ (float) $price->final_price }}" data-gram="{{ (int) $price->quantity_gram }}"
                         onclick="pdSelectPack(this)">
                     <div class="pd-pack-lbl text-gray-500 text-[11px] leading-tight">{{ $price->label }}</div>
@@ -888,7 +892,7 @@
     }
 
     // ── Retail pack selection ─────────────────────────────────────────────
-    let pdSelectedPriceId = @json($hasRetail ? $retailPacks->first()->id : null);
+    let pdSelectedPriceId = @json($startPack?->id);
     function pdSelectPack(btn) {
         document.querySelectorAll('.pd-pack').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');

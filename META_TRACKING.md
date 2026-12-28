@@ -40,7 +40,8 @@ Vendor pixels are browser-only; their event ids are `{id}-v{vendorId}`.
 ## Catalog feed (`/feeds/meta.xml`)
 RSS 2.0 + `g:` namespace, built live from the database (`MetaFeedController`). One item per **active retail pack**:
 `g:id` = `{product_id}-{product_prices.id}` (identical to the Pixel / CAPI `content_ids`), `g:item_group_id` = product id (packs show as variants of one product),
-price as `420.00 BDT` (`compare_price` → regular `g:price` + `g:sale_price`), availability from stock, link = product page, `additional_image_link` from the gallery.
+link = product page with `?pack=<grams>` so that pack opens selected (ads can use the same link),
+price as `420.00 BDT` (`compare_price` → regular `g:price` + `g:sale_price`), availability from stock, `additional_image_link` from the gallery.
 Left out: inactive / wholesale-only products, products without a real main photo, packs with price 0, and vendor products when the platform pixel scope is "own".
 
 Setup: Commerce Manager → Catalog → Data sources → Data feed → "Scheduled feed" → URL `https://<your-domain>/feeds/meta.xml`, schedule hourly or daily.
