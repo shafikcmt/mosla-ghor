@@ -271,5 +271,35 @@ document.querySelectorAll('[data-product-editor]').forEach(editor => {
             uploadMessage('একটি ছবি আপলোড হয়নি — “আবার চেষ্টা” চাপুন অথবা ছবিটি সরিয়ে দিন।');
         }
     }, true); // capture: runs before the double-submit guard
+    // Live preview card (name, price, main image) beside the form.
+    const live = editor.querySelector('[data-live-preview]');
+    if (live) {
+        const value = name => editor.querySelector(`[name="${name}"]`)?.value.trim() || '';
+        const mainImg = editor.querySelector('.pe-photo-main [data-preview]');
+        const liveImg = live.querySelector('[data-live-img]');
+        const updateLive = () => {
+            const price = editor.querySelector('[name=retail_price_1kg]');
+            live.querySelector('[data-live-name]').textContent = value('name_bn') || 'পণ্যের নাম';
+            live.querySelector('[data-live-price]').textContent = price && !price.matches(':disabled')
+                ? (Number(price.value) > 0 ? `৳${Number(price.value).toLocaleString('en-IN')} / কেজি` : 'দাম দেওয়া হয়নি') : (editor.querySelector('[data-channel=wholesale]').checked ? 'পাইকারি পণ্য' : 'বিক্রয় মাধ্যম বাছুন');
+        };
+        const updateLiveImage = () => { liveImg.src = mainImg.getAttribute('src') || ''; liveImg.hidden = mainImg.hidden; };
+        editor.addEventListener('input', updateLive);
+        editor.addEventListener('change', updateLive);
+        new MutationObserver(updateLiveImage).observe(mainImg, { attributes: true, attributeFilter: ['src', 'hidden'] });
+        updateLive();
+    }
+    // Highlight the section being edited in the sticky toolbar.
+    const links = Array.from(editor.querySelectorAll('.pe-nav a'));
+    const spy = () => {
+        const shown = links.filter(link => !link.hidden);
+        const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        const current = atEnd && window.scrollY > 0 ? shown.at(-1)
+            : shown.filter(link => editor.querySelector(link.getAttribute('href')).getBoundingClientRect().top < 180).at(-1) || shown[0];
+        links.forEach(link => link.classList.toggle('is-current', link === current));
+    };
+    window.addEventListener('scroll', spy, { passive: true });
+    editor.addEventListener('change', spy);
+    spy();
     editor.querySelector('.pe-errors')?.focus();
 });

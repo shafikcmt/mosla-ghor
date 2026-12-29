@@ -5,11 +5,11 @@
     $attributes = $attributes ?: [['name'=>'', 'value'=>'']];
 @endphp
 <div class="pe-variant" data-variant data-field="{{ $field }}">
-    <div class="pe-grid">
+    <div class="pe-grid pe-grid-3">
         <label>ভ্যারিয়েন্ট নাম<input name="{{ $field }}[name]" value="{{ $row['name'] ?? '' }}" maxlength="255"></label>
         <label>SKU<input name="{{ $field }}[sku]" value="{{ $row['sku'] ?? '' }}" maxlength="100"></label>
         @foreach(['retail_price'=>'দাম (৳)', 'sale_price'=>'অফার দাম (৳)', 'stock'=>'স্টক'] as $column=>$label)
-        <label>{{ $label }}<input type="number" name="{{ $field }}[{{ $column }}]" value="{{ $row[$column] ?? '' }}" step="{{ $column === 'stock' ? '1' : '0.01' }}" min="{{ $column === 'stock' ? '0' : '0.01' }}"><small>খালি রাখলে মূল পণ্যের মান ব্যবহার হবে।</small></label>
+        <label>{{ $label }}<input type="number" name="{{ $field }}[{{ $column }}]" value="{{ $row[$column] ?? '' }}" step="{{ $column === 'stock' ? '1' : '0.01' }}" min="{{ $column === 'stock' ? '0' : '0.01' }}" placeholder="মূল পণ্যের মান"></label>
         @endforeach
         <div data-media-preview>
             <img data-preview class="pe-main-preview" src="{{ $variant?->imageUrl() }}" alt="ভ্যারিয়েন্টের বর্তমান ছবি" @if(!$variant?->image) hidden @endif>
@@ -29,6 +29,7 @@
         @endforeach
     </div>
     <button type="button" class="pe-button pe-secondary" data-attribute-add>+ বৈশিষ্ট্য</button>
+    <div class="pe-variant-foot">
     <label class="pe-check"><input type="hidden" name="{{ $field }}[is_active]" value="0"><input type="checkbox" name="{{ $field }}[is_active]" value="1" @checked($row['is_active'] ?? true)> সক্রিয়</label>
     <label class="pe-check"><input type="radio" name="default_variant" value="{{ $defaultKey }}" @checked(old('default_variant', $variant?->is_default ? $defaultKey : '') === $defaultKey)> ডিফল্ট</label>
     @if($variant)
@@ -36,4 +37,5 @@
     @else
     <button type="button" class="pe-button pe-secondary" data-variant-remove>নতুন ভ্যারিয়েন্ট সরান</button>
     @endif
+    </div>
 </div>

@@ -6,7 +6,7 @@
     $canAddNew = $editorRole === 'admin' || \App\Http\Controllers\Vendor\ProductController::canAddProducts();
     $peSaved = session('pe_saved');
 @endphp
-<link rel="stylesheet" href="{{ asset('css/product-editor.css') }}?v=20261020">
+<link rel="stylesheet" href="{{ asset('css/product-editor.css') }}?v=20261229">
 <div class="pe" data-product-editor data-upload-url="{{ route($prefix.'uploads') }}">
     <header class="pe-heading">
         <div>
@@ -16,7 +16,10 @@
         </div>
         @if($editing)
         <div class="pe-heading-actions">
-            <span class="pe-status">{{ $product->publicationStatus() }}</span>
+            <span class="pe-status {{ str_starts_with($product->publicationStatus(), 'প্রকাশিত') ? '' : 'is-off' }}">{{ $product->publicationStatus() }}</span>
+            @if($product->is_active && (!$product->vendor_id || $product->approval_status === 'approved') && ($product->show_in_retail || $product->show_in_wholesale))
+            <a class="pe-button pe-secondary" href="{{ $product->publicUrl($product->isWholesale() ? 'wholesale' : 'retail') }}" target="_blank" rel="noopener">ওয়েবসাইটে দেখুন ↗</a>
+            @endif
             @if($canAddNew)<a href="{{ route($prefix.'create') }}" class="pe-button pe-secondary" data-pe-new>+ নতুন পণ্য</a>@endif
         </div>
         @endif
@@ -40,26 +43,25 @@
         <p>নিরাপত্তার জন্য নতুন ফাইলগুলো আবার বেছে নিন। আগের সংরক্ষিত ছবি অক্ষত আছে।</p>
     </div>
     @endif
-    <nav class="pe-nav" aria-label="পণ্য ফর্মের বিভাগ">
-        @foreach(['basic'=>'তথ্য', 'channels'=>'বিক্রয় মাধ্যম', 'pricing'=>'দাম ও স্টক', 'media'=>'ছবি', 'variants'=>'ভ্যারিয়েন্ট', 'seo'=>'SEO', 'publishing'=>'প্রকাশ'] as $anchor=>$label)
-        <a href="#pe-{{ $anchor }}">{{ $label }}</a>
-        @endforeach
-    </nav>
     <form id="product-editor-form" action="{{ $editing ? route($prefix.'update', $product) : route($prefix.'store') }}" method="POST" enctype="multipart/form-data">
         @csrf
         @if($editing) @method('PUT') @endif
         {{-- Build of the code that rendered this form (detects tabs opened before a deploy). --}}
         <input type="hidden" name="_build" value="{{ \App\Support\BuildInfo::commit() }}">
-        @include($editorRole.'.products._form')
+        {{-- Sticky toolbar: section links + save buttons are always in reach. --}}
         <div class="pe-actions">
-            <div><strong>সব পরিবর্তন একসাথে সংরক্ষণ করুন</strong><span>ছবি না বদলালে আগের ছবিই থাকবে।</span></div>
-            <a href="{{ route($prefix.'index') }}" class="pe-button pe-secondary">বাতিল</a>
+            <nav class="pe-nav" aria-label="পণ্য ফর্মের বিভাগ">
+                @foreach(['basic'=>'তথ্য', 'pricing'=>'দাম ও স্টক', 'packs'=>'প্যাক', 'wholesale'=>'পাইকারি', 'media'=>'ছবি', 'variants'=>'ভ্যারিয়েন্ট', 'seo'=>'SEO'] as $anchor=>$label)
+                <a href="#pe-{{ $anchor }}" @if($anchor === 'packs') data-channel-section="retail" @elseif($anchor === 'wholesale') data-channel-section="wholesale" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
             {{-- Primary first in the DOM so pressing Enter keeps today's behaviour. --}}
             <button type="submit" class="pe-button pe-primary" data-pe-submit>{{ $editing ? 'পরিবর্তন সংরক্ষণ' : 'পণ্য তৈরি করুন' }}</button>
             @if($canAddNew)
             <button type="submit" name="after_save" value="new" class="pe-button pe-secondary" data-pe-submit>সংরক্ষণ করে নতুন পণ্য যোগ করুন</button>
             @endif
         </div>
+        @include($editorRole.'.products._form')
     </form>
     @if($editing)
     <details class="pe-danger">
@@ -72,4 +74,4 @@
     </details>
     @endif
 </div>
-<script src="{{ asset('js/product-editor.js') }}?v=20261020" defer></script>
+<script src="{{ asset('js/product-editor.js') }}?v=20261229" defer></script>
