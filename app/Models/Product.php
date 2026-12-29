@@ -649,4 +649,13 @@ class Product extends Model
             1000 => '১ কেজি',
         ][$grams] ?? $grams . 'g';
     }
+
+    /** Why this product may not be deleted (null = it may). Deleting it would also delete the enquiries customers sent about it. */
+    public function deleteBlockedReason(): ?string
+    {
+        $asked = WholesaleEnquiry::where('product_id', $this->id)->exists()
+            || PaykariComboEnquiryItem::where('product_id', $this->id)->exists();
+
+        return $asked ? 'ক্রেতার এনকোয়ারি আছে, মুছলে সেগুলোও মুছে যাবে; বদলে নিষ্ক্রিয় করুন' : null;
+    }
 }

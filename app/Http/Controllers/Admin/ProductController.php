@@ -275,12 +275,15 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        $this->deleteProductFiles($product);
-
         // Return to the same filtered/paged list the delete was made from.
         $index = route('admin.products.index');
         $previous = url()->previous();
         $target = ($previous === $index || str_starts_with($previous, $index . '?')) ? $previous : $index;
+
+        if ($reason = $product->deleteBlockedReason()) {
+            return redirect()->to($target)->with('error', $reason);
+        }
+        $this->deleteProductFiles($product);
 
         return redirect()->to($target)
             ->with('success', 'পণ্য মুছে ফেলা হয়েছে।');

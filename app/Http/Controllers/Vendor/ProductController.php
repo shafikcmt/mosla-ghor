@@ -127,6 +127,9 @@ class ProductController extends Controller
     public function destroy(Product $product)
     {
         $this->authorizeProduct($product);
+        if ($reason = $product->deleteBlockedReason()) {
+            return redirect()->route('vendor.products.index')->with('error', $reason);
+        }
         $this->deleteProductFiles($product);
 
         return redirect()->route('vendor.products.index')

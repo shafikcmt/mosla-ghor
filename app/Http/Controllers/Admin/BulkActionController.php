@@ -12,7 +12,6 @@ use App\Models\Faq;
 use App\Models\HeroSlide;
 use App\Models\Order;
 use App\Models\PaykariComboEnquiry;
-use App\Models\PaykariComboEnquiryItem;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\ReturnRequest;
@@ -156,11 +155,6 @@ class BulkActionController extends Controller
 
     private function delete(Request $request, string $list, Model $row): ?string
     {
-        // Deleting a product also deletes the enquiries customers sent about it.
-        if ($list === 'products' && (WholesaleEnquiry::where('product_id', $row->id)->exists()
-            || PaykariComboEnquiryItem::where('product_id', $row->id)->exists())) {
-            return 'ক্রেতার এনকোয়ারি আছে, মুছলে সেগুলোও মুছে যাবে; বদলে নিষ্ক্রিয় করুন';
-        }
         if ($list === 'combo-enquiries') {
             if ($row->quotes()->exists()) {
                 return 'কোটেশন দেওয়া হয়েছে';
