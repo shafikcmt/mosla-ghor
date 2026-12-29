@@ -106,9 +106,10 @@
     @endif
     <meta name="twitter:card" content="summary_large_image">
 
+    {{-- "@@context" must be escaped inside an echo: Blade has an @@context directive and rewrites the key otherwise. --}}
     <script type="application/ld+json">
     {!! json_encode(array_filter([
-        '@context'    => 'https://schema.org/',
+        '@@context'   => 'https://schema.org/',
         '@type'       => 'Product',
         '@id'         => $canonical.'#product',
         'url'         => $canonical,
@@ -143,7 +144,7 @@
     </script>
     <script type="application/ld+json">
     {!! json_encode([
-        '@context' => 'https://schema.org/',
+        '@@context' => 'https://schema.org/',
         '@type'    => 'BreadcrumbList',
         'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => $siteName, 'item' => url('/').'/'],
