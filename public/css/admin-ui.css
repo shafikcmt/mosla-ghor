@@ -1,6 +1,19 @@
 /* Shared look of the admin panel (desktop first). Plain CSS on purpose: no rebuild of public/build.
    Everything is scoped to .adm (the page content wrapper in admin/layout.blade.php).
    Tailwind utilities live in cascade layers, so the unlayered rules below win over them. */
+/* ── Fonts (served from our own site, OFL licence): the panel looks the same on every computer ── */
+@font-face{font-family:"MG Bangla";src:url("../fonts/admin/hind-siliguri-bengali-400-normal.woff2") format("woff2");font-weight:400;font-display:swap;size-adjust:108%;unicode-range:U+964-965,U+980-9FF,U+200C-200D,U+25CC}
+@font-face{font-family:"MG Bangla";src:url("../fonts/admin/hind-siliguri-bengali-500-normal.woff2") format("woff2");font-weight:500;font-display:swap;size-adjust:108%;unicode-range:U+964-965,U+980-9FF,U+200C-200D,U+25CC}
+@font-face{font-family:"MG Bangla";src:url("../fonts/admin/hind-siliguri-bengali-600-normal.woff2") format("woff2");font-weight:600;font-display:swap;size-adjust:108%;unicode-range:U+964-965,U+980-9FF,U+200C-200D,U+25CC}
+@font-face{font-family:"MG Bangla";src:url("../fonts/admin/hind-siliguri-bengali-700-normal.woff2") format("woff2");font-weight:700;font-display:swap;size-adjust:108%;unicode-range:U+964-965,U+980-9FF,U+200C-200D,U+25CC}
+@font-face{font-family:"MG Latin";src:url("../fonts/admin/inter-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-display:swap}
+.admin-body{font-family:"MG Latin","MG Bangla","Segoe UI","Nirmala UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+
+/* ── Page frame: uses the whole window at every zoom level, no empty sides ── */
+.adm-main{padding:22px 24px 32px}
+@media(min-width:1024px){#sidebar{width:228px}.adm-shell{margin-left:228px}}
+@media(min-width:1700px){.adm-main{padding:26px 32px 40px}}
+
 @layer base{
   /* Tailwind 4 draws borders in the text colour when no colour class is given. */
   .adm *,.adm *::before,.adm *::after{border-color:#e5e7eb}
@@ -96,3 +109,33 @@ a.ad-kpi:hover{border-color:var(--g)}
 .adm dialog{margin:auto}
 .adm .qe-btn-primary{background:var(--g);border-color:var(--g)}.adm .qe-btn-primary:hover{background:var(--g-dark)}
 .adm :is(td,th):not([class*="px-"]):not([class*="p-"]){padding-inline:10px}
+
+/* ── Tables fit the window; if one still cannot, it scrolls and its last column (actions) stays visible ── */
+.adm .ad-name,.adm .ad-sub{display:block;max-width:min(12vw,420px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.adm .ad-name{font-size:.875rem;font-weight:600;color:#111827}
+.adm .ad-sub{font-size:.75rem;font-weight:400;color:#5b6472}
+.adm .overflow-hidden:has(> table){overflow-x:auto}
+.adm thead th{white-space:nowrap}
+.adm .overflow-x-auto > table > tbody > tr:not([class^="bg-"],[class*=" bg-"]),.adm .overflow-hidden > table > tbody > tr:not([class^="bg-"],[class*=" bg-"]){background-color:#fff}
+.adm .overflow-x-auto > table > tbody > tr:hover,.adm .overflow-hidden > table > tbody > tr:hover{background-color:#f7fbf8}
+.adm :is(.overflow-x-auto,.overflow-hidden) > table > tbody > tr > td:last-child:not(:first-child){position:sticky;right:0;background:inherit}
+.adm :is(.overflow-x-auto,.overflow-hidden) > table > thead > tr > th:last-child{position:sticky;right:0;background:#f7f9f8}
+/* long forms use the full width too */
+.adm :is(div,form):is(.max-w-2xl,.max-w-3xl){max-width:none}
+#sidebar .nav-child{padding-left:1.25rem;padding-right:.4rem}
+
+/* ── Tick several rows, act on them together ── */
+.adm :is(td,th).ad-pick{width:42px;padding:0 4px 0 16px}
+.adm .ad-pick input{cursor:pointer;display:block}
+.adm tbody > tr.is-picked,.adm tbody > tr.is-picked:hover{background-color:#ecfdf3!important}
+.ad-bulk{position:sticky;bottom:16px;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding:12px 16px;border-radius:14px;background:#0d3520;color:#fff;box-shadow:0 10px 30px rgba(13,53,32,.35);font-size:.875rem}
+.ad-bulk[hidden]{display:none}
+.ad-bulk strong{margin-right:4px;font-weight:700}
+.adm .ad-bulk select{padding:8px 12px;min-width:210px}
+.adm .ad-bulk input[type=text]{padding:8px 12px;width:190px;margin-left:auto}
+.ad-bulk button{padding:8px 16px;border-radius:9px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ad-bulk-go{background:#fff;color:#14532d}.ad-bulk-go:hover{background:#d8f3e1}
+.ad-bulk-del{background:#dc2626;color:#fff}.ad-bulk-del:hover{background:#b91c1c}
+.ad-bulk select + .ad-bulk-go + .ad-bulk-del{margin-left:auto}
+.ad-bulk-clear{color:#d3ead9}.ad-bulk-clear:hover{background:rgba(255,255,255,.12)}
+.ad-bulk-go + .ad-bulk-clear{margin-left:auto}

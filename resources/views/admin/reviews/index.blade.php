@@ -32,7 +32,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @foreach($reviews as $review)
-            <tr class="hover:bg-gray-50">
+            <tr data-bulk-id="{{ $review->id }}" class="hover:bg-gray-50">
                 <td class="px-5 py-3">
                     <div class="font-medium text-gray-800">{{ $review->customer_name }}</div>
                     @if($review->customer_location)
@@ -72,4 +72,5 @@
 </div>
 @endif
 
+@include('admin.partials.bulk-bar', ['list' => 'reviews'])
 @endsection

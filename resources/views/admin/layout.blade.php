@@ -37,7 +37,7 @@
         #sidebar nav::-webkit-scrollbar-track { background:transparent; }
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen">
+<body class="bg-gray-100 min-h-screen admin-body">
 
 @php
     $active = fn(string|array $p) => request()->routeIs($p);
@@ -267,7 +267,7 @@
 </aside>
 
 {{-- ── Page shell ─────────────────────────────────────────────────── --}}
-<div class="lg:ml-60 flex flex-col min-h-screen">
+<div class="lg:ml-60 flex flex-col min-h-screen adm-shell">
 
     {{-- Top bar --}}
     <header class="sticky top-0 z-10 bg-white border-b border-gray-200 flex items-center justify-between px-4 py-3 gap-4">
@@ -307,9 +307,9 @@
     </header>
 
     {{-- Main content --}}
-    <main class="flex-1 p-4 md:p-8">
+    <main class="flex-1 adm-main">
         {{-- The product editor brings its own complete styles, so it opts out of the shared ones. --}}
-        <div class="max-w-7xl mx-auto {{ trim($__env->yieldContent('hide_global_errors')) ? '' : 'adm' }}">
+        <div class="adm-page {{ trim($__env->yieldContent('hide_global_errors')) ? '' : 'adm' }}">
 
             @if(session('success'))
                 <div class="mb-5 flex items-center gap-2 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg text-sm">

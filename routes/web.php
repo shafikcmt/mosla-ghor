@@ -505,6 +505,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::patch('products/{product}/quick-update', [AdminProductController::class, 'quickUpdate'])->name('products.quick-update');
     Route::post('products/uploads', [\App\Http\Controllers\ProductImageUploadController::class, 'store'])
         ->middleware('throttle:60,1')->name('products.uploads');
+    // Ticked rows on any admin list (admin/partials/bulk-bar)
+    Route::post('bulk/{list}', \App\Http\Controllers\Admin\BulkActionController::class)->name('bulk');
+
     Route::resource('products', AdminProductController::class);
 
     Route::get('delivery-settings', [AdminDeliverySettingController::class, 'index'])->name('delivery-settings.index');

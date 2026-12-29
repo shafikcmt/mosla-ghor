@@ -50,7 +50,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @foreach($reviews as $review)
-            <tr class="hover:bg-gray-50 align-top">
+            <tr data-bulk-id="{{ $review->id }}" class="hover:bg-gray-50 align-top">
                 <td class="px-5 py-3">
                     @if($review->product)
                         <a href="{{ route('products.show', $review->product->slug) }}" target="_blank"
@@ -111,4 +111,5 @@
 <div class="mt-4">{{ $reviews->links() }}</div>
 @endif
 
+@include('admin.partials.bulk-bar', ['list' => 'product-reviews'])
 @endsection
