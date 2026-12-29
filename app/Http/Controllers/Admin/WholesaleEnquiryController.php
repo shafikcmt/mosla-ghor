@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Vendor;
 use App\Models\WholesaleEnquiry;
+use App\Support\DateFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +14,7 @@ class WholesaleEnquiryController extends Controller
     public function index(Request $request)
     {
         $status = $request->get('status');
+        $dates  = DateFilter::fromRequest($request);
         $enquiries = WholesaleEnquiry::with(['customer', 'product', 'vendor', 'latestQuote'])
             ->withCount(['chatMessages as unread_count' => fn($q) => $q->where('sender_type', '!=', 'admin')->where('is_read_by_admin', false)])
             ->when($status, fn($q) => $q->where('status', $status))
@@ -20,11 +22,12 @@ class WholesaleEnquiryController extends Controller
                 $src = trim((string) $request->get('src'));
                 $q->where(fn ($s) => $s->where('utm_source', $src)->orWhere('utm_campaign', $src));
             })
+            ->tap(fn ($q) => $dates->apply($q))
             ->latest()
             ->paginate(25)
             ->withQueryString();
 
-        return view('admin.wholesale-enquiries.index', compact('enquiries'));
+        return view('admin.wholesale-enquiries.index', compact('enquiries', 'dates'));
     }
 
     // Admin sees full customer contact info

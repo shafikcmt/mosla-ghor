@@ -144,7 +144,7 @@
                             {{ $oLabels[$order->order_status] ?? $order->order_status }}
                         </span>
                     </td>
-                    <td class="px-4 py-3 text-center text-xs text-gray-400">{{ $order->created_at->format('d M, h:i A') }}</td>
+                    <td class="px-4 py-3 text-center text-xs text-gray-400">{{ $order->created_at->timezone('Asia/Dhaka')->format('d M, h:i A') }}</td>
                     <td class="px-4 py-3 text-right">
                         <a href="{{ route('admin.orders.show', $order) }}"
                            class="text-xs text-gray-600 hover:underline">দেখুন</a>

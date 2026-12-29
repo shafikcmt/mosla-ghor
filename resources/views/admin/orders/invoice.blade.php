@@ -64,7 +64,7 @@
             <div class="text-right">
                 <p class="text-xs text-gray-500 uppercase tracking-widest font-semibold">চালান / Invoice</p>
                 <p class="font-serif-bn font-bold text-gray-900 text-lg mt-0.5">{{ $order->order_number }}</p>
-                <p class="text-gray-400 text-xs mt-0.5">তারিখ: {{ $order->created_at->format('d M Y, h:i A') }}</p>
+                <p class="text-gray-400 text-xs mt-0.5">তারিখ: {{ $order->created_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</p>
             </div>
         </div>
         {{-- Status row --}}
@@ -252,7 +252,7 @@
                 @if($order->sent_to_courier_at)
                 <div>
                     <span class="text-gray-500 text-xs">পাঠানোর তারিখ:</span>
-                    <span class="ml-1 text-gray-800">{{ $order->sent_to_courier_at->format('d M Y') }}</span>
+                    <span class="ml-1 text-gray-800">{{ $order->sent_to_courier_at->timezone('Asia/Dhaka')->format('d M Y') }}</span>
                 </div>
                 @endif
                 @if(!$order->selectedCourier && !$order->courier_status)

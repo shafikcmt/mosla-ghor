@@ -73,7 +73,7 @@
                     </td>
                     <td class="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
                         {{ $order->deletedBy?->name ?? '—' }}<br>
-                        <span class="text-gray-400">{{ $order->deleted_at?->format('d M Y, h:i A') }}</span>
+                        <span class="text-gray-400">{{ $order->deleted_at?->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</span>
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex items-center justify-end gap-1.5">

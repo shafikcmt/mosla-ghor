@@ -30,7 +30,7 @@
                 <div class="flex {{ $msg->sender_type === 'admin' ? 'justify-center' : ($msg->sender_type === 'vendor' ? 'justify-end' : 'justify-start') }}">
                     <div class="max-w-[75%]">
                         <div class="text-xs text-gray-400 mb-0.5 {{ $msg->sender_type === 'vendor' ? 'text-right' : 'text-left' }}">
-                            {{ $msg->senderLabel() }} · {{ $msg->created_at->format('d M, h:i A') }}
+                            {{ $msg->senderLabel() }} · {{ $msg->created_at->timezone('Asia/Dhaka')->format('d M, h:i A') }}
                             @if($msg->is_filtered)<span class="text-red-400 ml-1">[ফিল্টার্ড]</span>@endif
                         </div>
                         @if($msg->is_filtered)
