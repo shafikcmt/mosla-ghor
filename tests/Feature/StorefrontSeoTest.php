@@ -40,6 +40,19 @@ class StorefrontSeoTest extends TestCase
         $this->assertStringContainsString('href="/#categories"', $html);
     }
 
+    public function test_product_json_ld_is_valid_and_keeps_its_schema_context(): void
+    {
+        $this->seoProduct('json-ld-check');
+        $html = $this->get('/products/json-ld-check')->assertOk()->getContent();
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $html, $m);
+
+        $byType = collect($m[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR))->keyBy('@type');
+        foreach (['Product', 'BreadcrumbList'] as $type) {
+            $this->assertStringStartsWith('https://schema.org', $byType[$type]['@context'] ?? '', $type);
+        }
+        $this->assertStringNotContainsString('__contextArgs', $html);
+    }
+
     private function seoProduct(string $slug, array $attrs = []): Product
     {
         return Product::create(array_replace(['name_bn' => 'পণ্য '.$slug, 'name_en' => ucfirst($slug), 'slug' => $slug,

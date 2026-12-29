@@ -42,7 +42,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="flex flex-wrap gap-1.5">
             @foreach($tabs as $key => $label)
-                <a href="{{ route('admin.orders.index', array_filter(['status' => $key === 'all' ? null : $key, 'q' => $search ?: null])) }}"
+                <a href="{{ route('admin.orders.index', array_filter(['status' => $key === 'all' ? null : $key, 'q' => $search ?: null, 'src' => $src ?: null]) + $dates->params()) }}"
                    class="px-3 py-1.5 rounded text-xs font-medium transition-colors
                           {{ $status === $key ? 'bg-gray-800 text-white' : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50' }}">
                     {{ $label }}
@@ -57,15 +57,16 @@
             </a>
         </div>
 
-        <form method="GET" action="{{ route('admin.orders.index') }}" class="flex gap-1.5">
+        <form method="GET" action="{{ route('admin.orders.index') }}" class="flex flex-wrap items-center gap-1.5">
             @if($status !== 'all')<input type="hidden" name="status" value="{{ $status }}">@endif
             <input type="text" name="q" value="{{ $search }}"
                    placeholder="অর্ডার নং / নাম / মোবাইল"
                    class="text-sm border border-gray-300 rounded px-3 py-1.5 w-56 focus:outline-none focus:ring-1 focus:ring-gray-400">
             <input type="text" name="src" value="{{ $src ?? '' }}" placeholder="সোর্স / ক্যাম্পেইন"
                    class="text-sm border border-gray-300 rounded px-3 py-1.5 w-40 focus:outline-none focus:ring-1 focus:ring-gray-400">
+            @include('admin.partials.date-filter')
             <button type="submit" class="bg-gray-800 text-white text-xs px-3 py-1.5 rounded hover:bg-gray-700">খুঁজুন</button>
-            @if($search || ($src ?? ''))
+            @if($search || ($src ?? '') || $dates->active())
                 <a href="{{ route('admin.orders.index', array_filter(['status' => $status === 'all' ? null : $status])) }}"
                    class="text-xs px-3 py-1.5 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">রিসেট</a>
             @endif
@@ -165,7 +166,7 @@
                     </td>
                     <td class="px-4 py-3">@include('admin.partials.source-badge', ['model' => $order])</td>
                     <td class="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                        {{ $order->created_at->format('d M Y, h:i A') }}
+                        {{ $order->created_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex items-center justify-end gap-1.5">

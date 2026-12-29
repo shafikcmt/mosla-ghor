@@ -2,11 +2,11 @@
 @section('title', 'Wholesale Enquiry সমূহ')
 
 @section('content')
-<div class="flex items-center justify-between mb-5">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <h2 class="text-xl font-bold text-gray-800">Wholesale Enquiry সমূহ</h2>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
         @foreach(['all' => 'সব', 'pending' => 'অপেক্ষায়', 'quoted' => 'Quote পাঠানো', 'accepted' => 'গৃহীত', 'completed' => 'সম্পন্ন'] as $s => $label)
-        <a href="{{ route('admin.wholesale.enquiry.index', $s !== 'all' ? ['status' => $s] : []) }}"
+        <a href="{{ route('admin.wholesale.enquiry.index', array_filter(['status' => $s === 'all' ? null : $s, 'src' => request('src')]) + $dates->params()) }}"
            class="text-xs px-3 py-1.5 rounded-lg border transition-colors
                   {{ request('status', 'all') === $s ? 'bg-indigo-600 text-white border-indigo-600' : 'border-gray-200 text-gray-600 hover:border-indigo-300' }}">
             {{ $label }}
@@ -15,11 +15,17 @@
     </div>
 </div>
 
-<form method="GET" action="{{ route('admin.wholesale.enquiry.index') }}" class="flex gap-1.5 mb-4">
+<form method="GET" action="{{ route('admin.wholesale.enquiry.index') }}" class="flex flex-wrap items-center gap-1.5 mb-4">
     @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
     <input type="text" name="src" value="{{ request('src') }}" placeholder="সোর্স / ক্যাম্পেইন (utm)"
            class="text-sm border border-gray-300 rounded px-3 py-1.5 w-56 focus:outline-none focus:ring-1 focus:ring-gray-400">
+    @include('admin.partials.date-filter')
     <button type="submit" class="bg-gray-800 text-white text-xs px-3 py-1.5 rounded hover:bg-gray-700">ফিল্টার</button>
+    @if(request('src') || $dates->active())
+    <a href="{{ route('admin.wholesale.enquiry.index', array_filter(['status' => request('status')])) }}"
+       class="text-xs px-3 py-1.5 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">রিসেট</a>
+    @endif
+    <span class="text-sm text-gray-500">মোট: {{ $enquiries->total() }} টি</span>
 </form>
 
 @if($enquiries->isEmpty())
@@ -46,6 +52,7 @@
             <tr>
                 <th class="pl-4 py-3 w-8"><input type="checkbox" id="enq-all" aria-label="সব নির্বাচন" class="rounded border-gray-300"></th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
+                <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">তারিখ</th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">পণ্য</th>
                 <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase hidden sm:table-cell">পরিমাণ</th>
@@ -61,6 +68,10 @@
             <tr class="hover:bg-gray-50">
                 <td class="pl-4 py-3"><input type="checkbox" name="ids[]" value="{{ $enquiry->id }}" form="enq-bulk" class="enq-pick rounded border-gray-300" aria-label="Enquiry #{{ $enquiry->id }} নির্বাচন"></td>
                 <td class="px-4 py-3 text-gray-400 text-xs">#{{ $enquiry->id }}</td>
+                <td class="px-4 py-3 text-xs whitespace-nowrap">
+                    <p class="text-gray-800">{{ $enquiry->created_at->timezone('Asia/Dhaka')->format('d M Y') }}</p>
+                    <p class="text-gray-400">{{ $enquiry->created_at->timezone('Asia/Dhaka')->format('h:i A') }}</p>
+                </td>
                 <td class="px-4 py-3">
                     <p class="font-medium text-gray-800 text-xs">{{ $enquiry->customer_name }}</p>
                     <p class="text-gray-400 text-xs">{{ $enquiry->customer?->email }}</p>

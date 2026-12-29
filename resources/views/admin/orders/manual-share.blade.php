@@ -7,7 +7,7 @@
 <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <div>
         <h1 class="text-xl font-bold text-gray-800">ভাউচার — #{{ $order->order_number }}</h1>
-        <p class="text-xs text-gray-500 mt-0.5">{{ $order->customer_name }} · {{ $order->mobile_number }} · {{ $order->created_at->format('d M Y, h:i A') }}</p>
+        <p class="text-xs text-gray-500 mt-0.5">{{ $order->customer_name }} · {{ $order->mobile_number }} · {{ $order->created_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</p>
     </div>
     <div class="flex gap-2 text-sm">
         @if($order->order_source === 'admin_manual_order')

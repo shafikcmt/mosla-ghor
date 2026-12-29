@@ -42,9 +42,6 @@
             @endforeach
         </tbody>
     </table>
-    @if($vendors->hasPages())
-    <div class="px-4 py-3 border-t">{{ $vendors->links() }}</div>
-    @endif
 </div>
 @endif
 @endsection

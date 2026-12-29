@@ -72,7 +72,7 @@
     <div class="px-6 py-4 flex items-start justify-between">
         <div>
             <h2 class="text-lg font-bold text-gray-800">অর্ডার #{{ $order->order_number }}</h2>
-            <p class="text-xs text-gray-400 mt-0.5">{{ $order->created_at->format('d M Y, h:i A') }}</p>
+            <p class="text-xs text-gray-400 mt-0.5">{{ $order->created_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</p>
             <p class="text-xs text-gray-500 mt-1">সোর্স: @include('admin.partials.source-badge', ['model' => $order])@if($order->landing_path) <span class="text-gray-400">· {{ $order->landing_path }}</span>@endif</p>
         </div>
         <div class="text-right space-y-1">
@@ -343,11 +343,11 @@
                     </div>
                     <div>
                         <span class="text-gray-400">প্রস্তুত:</span>
-                        <p class="text-gray-700">{{ $vo->ready_at?->format('d M Y, h:i A') ?: '—' }}</p>
+                        <p class="text-gray-700">{{ $vo->ready_at?->timezone('Asia/Dhaka')->format('d M Y, h:i A') ?: '—' }}</p>
                     </div>
                     <div>
                         <span class="text-gray-400">কুরিয়ারে দেওয়া:</span>
-                        <p class="text-gray-700">{{ $vo->handed_to_courier_at?->format('d M Y, h:i A') ?: '—' }}</p>
+                        <p class="text-gray-700">{{ $vo->handed_to_courier_at?->timezone('Asia/Dhaka')->format('d M Y, h:i A') ?: '—' }}</p>
                     </div>
                     @if($vo->vendor_note)
                     <div class="col-span-2 md:col-span-4">
@@ -377,7 +377,7 @@
                     <div><span class="text-gray-400">কন্সাইনমেন্ট:</span><p class="font-mono text-gray-700">{{ $vo->consignment_id ?: '—' }}</p></div>
                     <div><span class="text-gray-400">কুরিয়ার স্ট্যাটাস:</span><p class="text-gray-700">{{ $vo->courier_status ?: '—' }}</p></div>
                     <div><span class="text-gray-400">পার্সেল করেছেন:</span><p class="text-gray-700">{{ $vo->parcel_created_by ?: '—' }}</p></div>
-                    <div><span class="text-gray-400">পাঠানো হয়েছে:</span><p class="text-gray-700">{{ $vo->sent_to_courier_at?->format('d M Y, h:i A') ?: '—' }}</p></div>
+                    <div><span class="text-gray-400">পাঠানো হয়েছে:</span><p class="text-gray-700">{{ $vo->sent_to_courier_at?->timezone('Asia/Dhaka')->format('d M Y, h:i A') ?: '—' }}</p></div>
                     @if($vo->courier?->courier_api_last_message)
                     <div class="col-span-2"><span class="text-gray-400">শেষ API বার্তা:</span><p class="text-gray-600">{{ \Illuminate\Support\Str::limit($vo->courier->courier_api_last_message, 80) }}</p></div>
                     @endif
@@ -521,13 +521,13 @@
             @if($order->sent_to_courier_at)
             <div class="bg-white rounded-lg border border-gray-100 p-3">
                 <div class="text-xs text-gray-400 mb-1">পাঠানোর তারিখ</div>
-                <div class="text-xs text-gray-800">{{ $order->sent_to_courier_at->format('d M Y, h:i A') }}</div>
+                <div class="text-xs text-gray-800">{{ $order->sent_to_courier_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</div>
             </div>
             @endif
             @if($order->delivered_at)
             <div class="bg-white rounded-lg border border-gray-100 p-3">
                 <div class="text-xs text-gray-400 mb-1">ডেলিভারির তারিখ</div>
-                <div class="text-xs text-gray-800">{{ $order->delivered_at->format('d M Y') }}</div>
+                <div class="text-xs text-gray-800">{{ $order->delivered_at->timezone('Asia/Dhaka')->format('d M Y') }}</div>
             </div>
             @endif
         </div>
@@ -722,13 +722,13 @@
             @if($order->stock_deducted_at)
             <div class="bg-white rounded-lg border border-gray-100 p-3">
                 <div class="text-xs text-gray-400 mb-1">কাটার সময়</div>
-                <div class="text-xs text-gray-800">{{ $order->stock_deducted_at->format('d M Y, h:i A') }}</div>
+                <div class="text-xs text-gray-800">{{ $order->stock_deducted_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</div>
             </div>
             @endif
             @if($order->stock_restored_at)
             <div class="bg-white rounded-lg border border-gray-100 p-3">
                 <div class="text-xs text-gray-400 mb-1">পুনরুদ্ধারের সময়</div>
-                <div class="text-xs text-gray-800">{{ $order->stock_restored_at->format('d M Y, h:i A') }}</div>
+                <div class="text-xs text-gray-800">{{ $order->stock_restored_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</div>
             </div>
             @endif
         </div>

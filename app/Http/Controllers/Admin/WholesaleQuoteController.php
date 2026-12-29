@@ -8,6 +8,7 @@ use App\Models\WholesaleQuote;
 use App\Models\WholesaleChatMessage;
 use App\Notifications\QuoteSubmittedNotification;
 use App\Support\Notify;
+use App\Support\DateFilter;
 use Illuminate\Http\Request;
 
 class WholesaleQuoteController extends Controller
@@ -15,12 +16,15 @@ class WholesaleQuoteController extends Controller
     public function index(Request $request)
     {
         $status = $request->get('status');
+        $dates  = DateFilter::fromRequest($request);
         $quotes = WholesaleQuote::with(['enquiry.product', 'enquiry.customer', 'vendor'])
             ->when($status, fn($q) => $q->where('status', $status))
+            ->tap(fn ($q) => $dates->apply($q))
             ->latest()
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
 
-        return view('admin.wholesale-quotes.index', compact('quotes'));
+        return view('admin.wholesale-quotes.index', compact('quotes', 'dates'));
     }
 
     public function show(WholesaleQuote $quote)

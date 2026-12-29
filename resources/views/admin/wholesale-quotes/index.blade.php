@@ -2,11 +2,11 @@
 @section('title', 'কোটেশন')
 
 @section('content')
-<div class="flex items-center justify-between mb-5">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
     <h2 class="text-xl font-bold text-gray-800">কোটেশন (Monitoring)</h2>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
         @foreach(['all' => 'সব', 'sent_to_customer' => 'পাঠানো', 'accepted' => 'গৃহীত', 'converted_to_order' => 'অর্ডার', 'rejected' => 'প্রত্যাখ্যাত'] as $s => $label)
-        <a href="{{ route('admin.wholesale.quote.index', $s !== 'all' ? ['status' => $s] : []) }}"
+        <a href="{{ route('admin.wholesale.quote.index', ($s !== 'all' ? ['status' => $s] : []) + $dates->params()) }}"
            class="text-xs px-3 py-1.5 rounded-lg border transition-colors
                   {{ request('status', 'all') === $s ? 'bg-indigo-600 text-white border-indigo-600' : 'border-gray-200 text-gray-600 hover:border-indigo-300' }}">
             {{ $label }}
@@ -14,6 +14,17 @@
         @endforeach
     </div>
 </div>
+
+<form method="GET" action="{{ route('admin.wholesale.quote.index') }}" class="flex flex-wrap items-center gap-1.5 mb-4">
+    @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
+    @include('admin.partials.date-filter')
+    <button type="submit" class="bg-gray-800 text-white text-xs px-3 py-1.5 rounded hover:bg-gray-700">ফিল্টার</button>
+    @if($dates->active())
+    <a href="{{ route('admin.wholesale.quote.index', array_filter(['status' => request('status')])) }}"
+       class="text-xs px-3 py-1.5 rounded border border-gray-200 text-gray-500 hover:bg-gray-50">রিসেট</a>
+    @endif
+    <span class="text-sm text-gray-500">মোট: {{ $quotes->total() }} টি</span>
+</form>
 
 @if($quotes->isEmpty())
 <div class="bg-white rounded-2xl border border-gray-100 p-12 text-center text-gray-400">
@@ -55,7 +66,7 @@
                 <td class="px-4 py-3">
                     <span class="text-xs px-2 py-0.5 rounded-full font-medium {{ $rowBadge }}">{{ $quote->statusLabel() }}</span>
                 </td>
-                <td class="px-4 py-3 text-gray-500 text-xs whitespace-nowrap hidden sm:table-cell">{{ $quote->created_at->format('d M Y') }}</td>
+                <td class="px-4 py-3 text-gray-500 text-xs whitespace-nowrap hidden sm:table-cell">{{ $quote->created_at->timezone('Asia/Dhaka')->format('d M Y') }}</td>
                 <td class="px-4 py-3">
                     <a href="{{ route('admin.wholesale.quote.show', $quote->id) }}"
                        class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg transition-colors font-medium">

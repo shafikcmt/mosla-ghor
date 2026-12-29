@@ -18,7 +18,10 @@
         {{-- Full enquiry details with customer contact --}}
         <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-bold text-gray-800">Enquiry #{{ $enquiry->id }}</h2>
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800">Enquiry #{{ $enquiry->id }}</h2>
+                    <p class="text-xs text-gray-400 mt-0.5">{{ $enquiry->created_at->timezone('Asia/Dhaka')->format('d M Y, h:i A') }}</p>
+                </div>
                 <span class="text-xs px-3 py-1 rounded-full font-medium
                     @if($enquiry->status === 'pending') bg-yellow-100 text-yellow-700
                     @elseif($enquiry->status === 'quoted') bg-blue-100 text-blue-700
@@ -103,7 +106,7 @@
             <div class="border border-gray-100 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
                 <div>
                     <p class="text-sm font-bold text-[#14532d]">৳{{ number_format($quote->unit_price, 2) }}/{{ $quote->quantity_unit }} · মোট ৳{{ number_format($quote->grandTotal(), 2) }}</p>
-                    <p class="text-xs text-gray-400 mt-0.5">{{ $quote->vendor?->shop_name ?? 'মসলামার্ট (Admin)' }} · {{ $quote->created_at->format('d M Y') }}</p>
+                    <p class="text-xs text-gray-400 mt-0.5">{{ $quote->vendor?->shop_name ?? 'মসলামার্ট (Admin)' }} · {{ $quote->created_at->timezone('Asia/Dhaka')->format('d M Y') }}</p>
                     <span class="text-xs px-2 py-0.5 rounded-full font-medium mt-1 inline-block {{ $qBadge }}">{{ $quote->statusLabel() }}</span>
                 </div>
                 <a href="{{ route('admin.wholesale.quote.show', $quote->id) }}"

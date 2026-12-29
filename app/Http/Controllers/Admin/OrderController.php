@@ -10,6 +10,7 @@ use App\Models\WebsiteSetting;
 use App\Services\CourierService;
 use App\Services\InsufficientStockException;
 use App\Services\StockService;
+use App\Support\DateFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,7 @@ class OrderController extends Controller
         $status = $request->query('status', 'all');
         $search = trim((string) $request->query('q', ''));
         $src    = trim((string) $request->query('src', ''));
+        $dates  = DateFilter::fromRequest($request);
 
         $orders = Order::with('selectedCourier')
             ->when($status === 'pending',   fn ($q) => $q->where('order_status', 'pending'))
@@ -40,13 +42,14 @@ class OrderController extends Controller
                 });
             })
             ->when($src !== '', fn ($q) => $q->where(fn ($s) => $s->where('utm_source', $src)->orWhere('utm_campaign', $src)))
+            ->tap(fn ($q) => $dates->apply($q))
             ->latest()
             ->paginate(25)
             ->withQueryString();
 
         $trashCount = Order::onlyTrashed()->count();
 
-        return view('admin.orders.index', compact('orders', 'status', 'search', 'src', 'trashCount'));
+        return view('admin.orders.index', compact('orders', 'status', 'search', 'src', 'dates', 'trashCount'));
     }
 
     public function show(Order $order)

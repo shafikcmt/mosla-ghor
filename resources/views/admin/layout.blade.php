@@ -8,6 +8,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="{{ asset('css/admin-maintenance.css') }}?v=20260928">
+    {{-- Shared look of every admin page (cards, buttons, tables, forms). --}}
+    <link rel="stylesheet" href="{{ asset('css/admin-ui.css') }}?v={{ @filemtime(public_path('css/admin-ui.css')) }}">
     @stack('styles')
     <style>
         [x-cloak] { display: none !important; }
@@ -91,6 +93,7 @@
             'label' => 'পাইকারি অর্ডার', 'icon' => $icons['chat'],
             'items' => [
                 ['label' => 'এনকোয়ারি সমূহ',     'route' => 'admin.wholesale.enquiry.index', 'active' => 'admin.wholesale.enquiry.*'],
+                ['label' => 'কম্বো এনকোয়ারি', 'route' => 'admin.paykari-combo.index', 'active' => 'admin.paykari-combo.*'],
                 ['label' => 'কোটেশন অনুমোদন',  'route' => 'admin.wholesale.quote.index',   'active' => 'admin.wholesale.quote.*'],
                 ['label' => 'চ্যাট মনিটর',     'route' => 'admin.wholesale.chat.index',    'active' => 'admin.wholesale.chat.*'],
             ],
@@ -171,7 +174,7 @@
         </div>
         <div>
             <div class="text-white text-sm font-bold leading-tight">মসলা ঘর</div>
-            <div class="text-[#4d7a5a] text-[10px] leading-none mt-0.5">অ্যাডমিন প্যানেল</div>
+            <div class="side-dim text-[10px] leading-none mt-0.5">অ্যাডমিন প্যানেল</div>
         </div>
     </div>
 
@@ -232,13 +235,13 @@
             </div>
             <div class="min-w-0">
                 <div class="text-white text-xs font-medium truncate">{{ auth()->user()->name }}</div>
-                <div class="text-[#4d7a5a] text-[10px] truncate">{{ auth()->user()->email }}</div>
+                <div class="side-dim text-[10px] truncate">{{ auth()->user()->email }}</div>
             </div>
         </a>
 
         {{-- View website --}}
         <a href="{{ url('/') }}" target="_blank"
-           class="flex items-center gap-2 text-[#4d7a5a] hover:text-[#c9a227] text-xs transition-colors">
+           class="flex items-center gap-2 side-dim hover:text-[#c9a227] text-xs transition-colors">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
@@ -250,7 +253,7 @@
         <form method="POST" action="{{ route('admin.logout') }}">
             @csrf
             <button type="submit"
-                    class="flex items-center gap-2 text-[#4d7a5a] hover:text-red-400 text-xs transition-colors w-full">
+                    class="flex items-center gap-2 side-dim hover:text-red-400 text-xs transition-colors w-full">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
@@ -305,7 +308,8 @@
 
     {{-- Main content --}}
     <main class="flex-1 p-4 md:p-8">
-        <div class="max-w-7xl mx-auto">
+        {{-- The product editor brings its own complete styles, so it opts out of the shared ones. --}}
+        <div class="max-w-7xl mx-auto {{ trim($__env->yieldContent('hide_global_errors')) ? '' : 'adm' }}">
 
             @if(session('success'))
                 <div class="mb-5 flex items-center gap-2 bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg text-sm">
