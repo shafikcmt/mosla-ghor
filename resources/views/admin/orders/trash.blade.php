@@ -56,7 +56,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse($orders as $order)
-                <tr class="hover:bg-gray-50">
+                <tr data-bulk-id="{{ $order->id }}" class="hover:bg-gray-50">
                     <td class="px-4 py-3 font-mono text-xs text-gray-700">{{ $order->order_number }}</td>
                     <td class="px-4 py-3 text-gray-800">{{ $order->customer_name }}</td>
                     <td class="px-4 py-3 text-gray-600">{{ $order->mobile_number }}</td>
@@ -148,4 +148,5 @@
 
 </div>
 
+@include('admin.partials.bulk-bar', ['list' => 'orders-trash'])
 @endsection

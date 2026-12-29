@@ -103,7 +103,7 @@ class WholesaleQuickEnquiryTest extends TestCase
             'enquiry_id' => $ordered->id,
         ]);
 
-        $this->actingAs($admin)->get(route('admin.wholesale.enquiry.index'))->assertOk()->assertSee('enq-bulk', false);
+        $this->actingAs($admin)->get(route('admin.wholesale.enquiry.index'))->assertOk()->assertSee('data-bulk-id=', false);
 
         $this->delete(route('admin.wholesale.enquiry.destroy', $test))
             ->assertRedirect(route('admin.wholesale.enquiry.index'))->assertSessionHas('success');

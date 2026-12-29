@@ -32,7 +32,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @foreach($combos as $combo)
-            <tr class="hover:bg-gray-50">
+            <tr data-bulk-id="{{ $combo->id }}" class="hover:bg-gray-50">
                 <td class="px-5 py-3">
                     <div class="font-semibold text-gray-800">{{ $combo->name }}</div>
                     @if($combo->badge_text)
@@ -70,4 +70,5 @@
 </div>
 @endif
 
+@include('admin.partials.bulk-bar', ['list' => 'combos'])
 @endsection

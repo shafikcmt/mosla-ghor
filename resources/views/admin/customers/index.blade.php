@@ -54,23 +54,10 @@
     </div>
 </form>
 
-{{-- Bulk delete (dummy/test customers). Customers with orders are skipped server-side. --}}
-<form id="cust-bulk" method="POST" action="{{ route('admin.customers.bulk-destroy') }}"
-      onsubmit="return confirm('নির্বাচিত কাস্টমারদের (তাদের enquiry ও লগইনসহ) স্থায়ীভাবে মুছে ফেলবেন?');">
-    @csrf
-</form>
-<div class="flex items-center gap-3 mb-3">
-    <button type="submit" form="cust-bulk" id="cust-bulk-btn" disabled
-            class="text-xs bg-red-600 hover:bg-red-700 text-white font-semibold px-3 py-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-        🗑 নির্বাচিতদের মুছুন (<span id="cust-bulk-count">0</span>)
-    </button>
-    <span class="text-xs text-gray-400">যাদের অর্ডার আছে তাদের মুছা যায় না।</span>
-</div>
 <div class="bg-white rounded shadow overflow-x-auto">
     <table class="min-w-full text-sm">
         <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
-                <th class="pl-4 py-3 w-8"><input type="checkbox" id="cust-all" aria-label="সব নির্বাচন" class="rounded border-gray-300"></th>
                 <th class="px-4 py-3 text-left font-semibold text-gray-600">নাম</th>
                 <th class="px-4 py-3 text-left font-semibold text-gray-600">মোবাইল</th>
                 <th class="px-4 py-3 text-center font-semibold text-gray-600">অর্ডার</th>
@@ -83,12 +70,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @forelse($customers as $customer)
-            <tr class="hover:bg-gray-50">
-                <td class="pl-4 py-3">
-                    @if((int) $customer->total_orders === 0)
-                    <input type="checkbox" name="ids[]" value="{{ $customer->id }}" form="cust-bulk" class="cust-pick rounded border-gray-300" aria-label="{{ $customer->name }} নির্বাচন">
-                    @endif
-                </td>
+            <tr data-bulk-id="{{ $customer->id }}" class="hover:bg-gray-50">
                 <td class="px-4 py-3 text-gray-800 font-medium">{{ $customer->name }}</td>
                 <td class="px-4 py-3 text-gray-600 font-mono text-xs">{{ $customer->mobile_number }}</td>
                 <td class="px-4 py-3 text-center text-gray-700">{{ $customer->total_orders }}</td>
@@ -136,20 +118,6 @@
     </table>
 </div>
 
-<script>
-(function () {
-    const all = document.getElementById('cust-all');
-    const picks = () => [...document.querySelectorAll('.cust-pick')];
-    const btn = document.getElementById('cust-bulk-btn'), count = document.getElementById('cust-bulk-count');
-    function sync() {
-        const n = picks().filter(c => c.checked).length;
-        count.textContent = n; btn.disabled = n === 0;
-        all.checked = n > 0 && n === picks().length;
-    }
-    all.addEventListener('change', () => { picks().forEach(c => c.checked = all.checked); sync(); });
-    picks().forEach(c => c.addEventListener('change', sync));
-})();
-</script>
 
 @if($customers->hasPages())
 <div class="mt-5">
@@ -157,4 +125,5 @@
 </div>
 @endif
 
+@include('admin.partials.bulk-bar', ['list' => 'customers'])
 @endsection

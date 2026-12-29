@@ -106,7 +106,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @forelse($products as $product)
-            <tr class="hover:bg-gray-50" data-qe-row data-qe='@json($quickEdit[$product->id])' data-qe-name="{{ $product->name_bn }}" data-qe-index="{{ $loop->iteration }}">
+            <tr data-bulk-id="{{ $product->id }}" class="hover:bg-gray-50" data-qe-row data-qe='@json($quickEdit[$product->id])' data-qe-name="{{ $product->name_bn }}" data-qe-index="{{ $loop->iteration }}">
                 <td class="px-4 py-3 text-gray-400" data-cell="order">{{ $product->sort_order ?: $loop->iteration }}</td>
                 <td class="px-4 py-3">
                     <div class="flex items-center gap-3 min-w-[200px]">
@@ -239,4 +239,5 @@
 <div class="qe-toast" data-qe-toast role="status" aria-live="polite" hidden></div>
 
 <script src="{{ asset('js/admin-product-quick-edit.js') }}?v=20260928" defer></script>
+@include('admin.partials.bulk-bar', ['list' => 'products'])
 @endsection

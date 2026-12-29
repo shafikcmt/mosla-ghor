@@ -1,4 +1,4 @@
-<tr class="hover:bg-gray-50">
+<tr data-bulk-id="{{ $category->id }}" class="hover:bg-gray-50">
     <td class="px-5 py-3">
         <div class="flex items-center gap-2 {{ $child ? 'pl-6' : '' }}">
             @if($child)

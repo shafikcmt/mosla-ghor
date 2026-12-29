@@ -29,7 +29,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse($enquiries as $enq)
-                <tr class="hover:bg-gray-50 transition-colors">
+                <tr data-bulk-id="{{ $enq->id }}" class="hover:bg-gray-50 transition-colors">
                     <td class="px-5 py-3 font-mono text-gray-400 text-xs">#{{ $enq->id }}</td>
                     <td class="px-5 py-3">
                         <div class="font-semibold text-gray-800">{{ $enq->customer_name }}</div>
@@ -77,4 +77,5 @@
     </div>
 
 </div>
+@include('admin.partials.bulk-bar', ['list' => 'combo-enquiries'])
 @endsection

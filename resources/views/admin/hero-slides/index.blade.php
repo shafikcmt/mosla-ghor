@@ -10,7 +10,7 @@
     <thead><tr class="border-b"><th class="p-4 text-left">ছবি</th><th class="p-4 text-left">শিরোনাম</th><th class="p-4">সক্রিয়</th><th class="p-4">ক্রম</th><th class="p-4">অ্যাকশন</th></tr></thead>
     <tbody>
     @forelse($slides as $slide)
-    <tr class="border-b">
+    <tr data-bulk-id="{{ $slide->id }}" class="border-b">
         <td class="p-4"><img src="{{ \App\Support\ProductMedia::url($slide->image_path) }}" alt="{{ $slide->title }}" class="w-24 h-16 object-contain"></td>
         <td class="p-4">{{ $slide->title }}</td><td class="p-4 text-center">{{ $slide->is_active ? 'হ্যাঁ' : 'না' }}</td><td class="p-4 text-center">{{ $slide->sort_order }}</td>
         <td class="p-4"><div class="flex gap-4 justify-center">
@@ -23,4 +23,5 @@
 </table>
 </div>
 <div class="mt-4">{{ $slides->links() }}</div>
+@include('admin.partials.bulk-bar', ['list' => 'hero-slides'])
 @endsection

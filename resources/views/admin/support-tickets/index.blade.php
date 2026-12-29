@@ -28,7 +28,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @forelse($tickets as $t)
-            <tr class="hover:bg-gray-50">
+            <tr data-bulk-id="{{ $t->id }}" class="hover:bg-gray-50">
                 <td class="px-4 py-3 text-gray-500">{{ $t->id }}</td>
                 <td class="px-4 py-3">{{ $t->user?->name }}<br><span class="text-xs text-gray-400">{{ $t->user?->phone }}</span></td>
                 <td class="px-4 py-3 max-w-xs truncate">{{ $t->subject }}</td>
@@ -48,4 +48,5 @@
     </table>
 </div>
 @if($tickets->hasPages())<div class="mt-4">{{ $tickets->links() }}</div>@endif
+@include('admin.partials.bulk-bar', ['list' => 'support-tickets'])
 @endsection

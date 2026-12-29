@@ -42,4 +42,5 @@
 </div>
 @endif
 
+@include('admin.partials.bulk-bar', ['list' => 'categories'])
 @endsection

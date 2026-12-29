@@ -8,9 +8,9 @@
     $money = fn ($n) => '৳' . number_format($n, 0);
     $kpis = [
         ['আজকের অর্ডার', $stats['today_orders'], 'cart', null],
-        ['আজকের বিক্রয়', $money($stats['today_sales']), 'cash', null],
+        ['আজকের বিক্রয় (বাতিল বাদে)', $money($stats['today_sales']), 'cash', null],
         ['মোট অর্ডার', $stats['total_orders'], 'clip', route('admin.orders.index')],
-        ['মোট বিক্রয়', $money($stats['total_sales']), 'chart', null],
+        ['মোট বিক্রয় (বাতিল বাদে)', $money($stats['total_sales']), 'chart', null],
     ];
     $kpiIcons = [
         'cart'  => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',

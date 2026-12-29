@@ -30,7 +30,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @foreach($faqs as $faq)
-            <tr class="hover:bg-gray-50">
+            <tr data-bulk-id="{{ $faq->id }}" class="hover:bg-gray-50">
                 <td class="px-5 py-3">
                     <div class="font-medium text-gray-800 leading-snug">{{ Str::limit($faq->question, 80) }}</div>
                     <div class="text-xs text-gray-400 mt-0.5 leading-snug">{{ Str::limit($faq->answer, 100) }}</div>
@@ -64,4 +64,5 @@
 </div>
 @endif
 
+@include('admin.partials.bulk-bar', ['list' => 'faqs'])
 @endsection

@@ -26,7 +26,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @forelse($rates as $rate)
-            <tr class="hover:bg-gray-50">
+            <tr data-bulk-id="{{ $rate->id }}" class="hover:bg-gray-50">
                 <td class="px-4 py-3 font-medium text-gray-800">{{ $rate->courier->name ?? '—' }}</td>
                 <td class="px-4 py-3 text-gray-600">
                     {{ $rate->zone->zone_name ?? ($rate->zone_type ? ucfirst(str_replace('_',' ',$rate->zone_type)) : 'সকল জোন') }}
@@ -60,4 +60,5 @@
         </tbody>
     </table>
 </div>
+@include('admin.partials.bulk-bar', ['list' => 'delivery-rates'])
 @endsection

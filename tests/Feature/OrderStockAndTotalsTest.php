@@ -169,6 +169,26 @@ class OrderStockAndTotalsTest extends TestCase
         $this->assertTrue($order->fresh()->trashed());
     }
 
+    public function test_changing_several_orders_at_once_moves_stock_like_the_single_button(): void
+    {
+        $orders = [$this->webOrder(500), $this->webOrder(500)];
+        $ids = [$orders[0]->id, $orders[1]->id];
+        $bulk = fn (string $action) => $this->actingAs($this->admin)->post(route('admin.bulk', 'orders'), ['ids' => $ids, 'action' => $action]);
+        $this->assertStock(9);
+
+        $bulk('status:cancelled')->assertSessionHas('success');
+        $this->assertStock(10);
+        $bulk('status:cancelled'); // a second time gives nothing back again
+        $this->assertStock(10);
+
+        // Stock is left for only one of them: that one re-opens, the other stays cancelled and is named.
+        $this->product->update(['stock' => 0.7]);
+        $bulk('status:confirmed')->assertSessionHas('success')->assertSessionHas('error', fn ($m) => str_contains($m, $orders[1]->order_number));
+        $this->assertSame('confirmed', $orders[0]->fresh()->order_status);
+        $this->assertSame('cancelled', $orders[1]->fresh()->order_status);
+        $this->assertStock(0.2);
+    }
+
     public function test_trashing_a_delivered_order_keeps_its_stock_sold(): void
     {
         $order = $this->webOrder(500);

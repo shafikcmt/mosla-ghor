@@ -31,7 +31,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @forelse($returns as $r)
-            <tr class="hover:bg-gray-50">
+            <tr data-bulk-id="{{ $r->id }}" class="hover:bg-gray-50">
                 <td class="px-4 py-3 text-gray-500">{{ $r->id }}</td>
                 <td class="px-4 py-3">{{ $r->user?->name }}<br><span class="text-xs text-gray-400">{{ $r->user?->phone }}</span></td>
                 <td class="px-4 py-3 text-xs font-mono">{{ $r->order?->order_number }}</td>
@@ -51,4 +51,5 @@
     </table>
 </div>
 @if($returns->hasPages())<div class="mt-4">{{ $returns->links() }}</div>@endif
+@include('admin.partials.bulk-bar', ['list' => 'return-requests'])
 @endsection

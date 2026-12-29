@@ -91,28 +91,35 @@ class OrderController extends Controller
             'order_status'   => 'required|in:pending,confirmed,processing,shipped,delivered,cancelled',
         ]);
 
-        // Re-opening a cancelled order takes its stock again (a returned parcel stays returned).
-        $reopened = $order->order_status === 'cancelled' && $request->order_status !== 'cancelled'
-            && $order->stock_restored_at && $order->courier_status !== 'returned';
-
         try {
-            DB::transaction(function () use ($request, $order, $reopened) {
-                $order->update([
-                    'payment_status' => $request->payment_status,
-                    'order_status'   => $request->order_status,
-                ]);
-                if ($request->order_status === 'cancelled') {
-                    $this->stock->returnForOrder($order, 'cancel', Auth::id());
-                } elseif ($reopened) {
-                    $this->stock->takeForOrder($order, Auth::id());
-                }
-            });
+            $this->changeStatus($order, $request->order_status, $request->payment_status);
         } catch (InsufficientStockException $e) {
             return redirect()->route('admin.orders.show', $order)->with('error', $e->getMessage());
         }
 
         return redirect()->route('admin.orders.show', $order)
             ->with('success', 'অর্ডার স্ট্যাটাস আপডেট হয়েছে।');
+    }
+
+    /**
+     * Save an order's statuses and move its stock to match (also used for several orders at once).
+     *
+     * @throws InsufficientStockException
+     */
+    public function changeStatus(Order $order, string $orderStatus, string $paymentStatus): void
+    {
+        // Re-opening a cancelled order takes its stock again (a returned parcel stays returned).
+        $reopened = $order->order_status === 'cancelled' && $orderStatus !== 'cancelled'
+            && $order->stock_restored_at && $order->courier_status !== 'returned';
+
+        DB::transaction(function () use ($order, $orderStatus, $paymentStatus, $reopened) {
+            $order->update(['payment_status' => $paymentStatus, 'order_status' => $orderStatus]);
+            if ($orderStatus === 'cancelled') {
+                $this->stock->returnForOrder($order, 'cancel', Auth::id());
+            } elseif ($reopened) {
+                $this->stock->takeForOrder($order, Auth::id());
+            }
+        });
     }
 
     public function updateCourier(Request $request, Order $order)

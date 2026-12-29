@@ -128,7 +128,7 @@ class AdminManualOrderTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.orders.manual.store'), $this->payload());
         $buyer = Customer::where('mobile_number', '01712345678')->sole();
 
-        $this->actingAs($this->admin)->get(route('admin.customers.index'))->assertOk()->assertSee('cust-bulk', false);
+        $this->actingAs($this->admin)->get(route('admin.customers.index'))->assertOk()->assertSee('data-bulk-id="'.$dummy2->id.'"', false);
 
         $this->delete(route('admin.customers.destroy', $dummy))->assertSessionHas('success');
         $this->assertModelMissing($dummy);

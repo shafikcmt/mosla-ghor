@@ -48,7 +48,7 @@
         </thead>
         <tbody class="divide-y divide-gray-100">
             @forelse($customers as $c)
-                <tr class="hover:bg-gray-50">
+                <tr data-bulk-id="{{ $c->id }}" class="hover:bg-gray-50">
                     <td class="px-4 py-3 font-medium text-gray-800">{{ $c->name }}</td>
                     <td class="px-4 py-3 text-gray-600">{{ $c->vendor?->shop_name ?? '—' }}</td>
                     <td class="px-4 py-3 text-gray-600">{{ $c->phone }}</td>
@@ -67,4 +67,5 @@
 </div>
 
 <div class="mt-4">{{ $customers->links() }}</div>
+@include('admin.partials.bulk-bar', ['list' => 'vendor-customers'])
 @endsection

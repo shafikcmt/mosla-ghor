@@ -36,7 +36,7 @@
                 $typeLabels = ['inside_dhaka' => 'ঢাকার ভেতরে', 'outside_dhaka' => 'ঢাকার বাইরে', 'custom' => 'কাস্টম'];
                 $typeColors = ['inside_dhaka' => 'bg-blue-100 text-blue-700', 'outside_dhaka' => 'bg-purple-100 text-purple-700', 'custom' => 'bg-gray-100 text-gray-600'];
             @endphp
-            <tr class="hover:bg-gray-50">
+            <tr data-bulk-id="{{ $zone->id }}" class="hover:bg-gray-50">
                 <td class="px-5 py-3">
                     <div class="font-semibold text-gray-800">{{ $zone->zone_name }}</div>
                     @if($zone->free_delivery_minimum_amount)
@@ -82,4 +82,5 @@
 </div>
 @endif
 
+@include('admin.partials.bulk-bar', ['list' => 'delivery-zones'])
 @endsection
