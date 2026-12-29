@@ -1,0 +1,98 @@
+/* Shared look of the admin panel (desktop first). Plain CSS on purpose: no rebuild of public/build.
+   Everything is scoped to .adm (the page content wrapper in admin/layout.blade.php).
+   Tailwind utilities live in cascade layers, so the unlayered rules below win over them. */
+@layer base{
+  /* Tailwind 4 draws borders in the text colour when no colour class is given. */
+  .adm *,.adm *::before,.adm *::after{border-color:#e5e7eb}
+  /* small sidebar texts: readable on the dark green */
+  #sidebar .side-dim{color:#8fb89b}
+}
+:root{--g:#1a6b3a;--g-dark:#14532d;--g-soft:#ecfdf3;--line:#e5e7eb}
+
+/* ── Text ── */
+.adm{color:#1f2937}
+.adm .text-xs{font-size:.8125rem;line-height:1.5}
+.adm .text-gray-400,.adm .text-gray-500{color:#5b6472}
+.adm .text-gray-300{color:#9ca3af}
+.adm h1.text-xl,.adm h2.text-xl,.adm h1.text-2xl,.adm h2.text-lg,.adm h1.text-lg{font-size:1.375rem;line-height:1.4;font-weight:700;color:#111827}
+.adm :is(h2,h3).text-sm:is(.font-semibold,.font-bold):is(.text-gray-600,.text-gray-700,.text-gray-800){font-size:.9375rem;font-weight:700;color:#111827}
+.adm .bg-gray-800 :is(.text-gray-300,.text-gray-400,.text-gray-500){color:#cbd5e1}
+.adm .uppercase{letter-spacing:0;text-transform:none}
+.adm :is(a,button).text-indigo-600,.adm a:is(.text-blue-600,.text-blue-700,.text-indigo-700){color:var(--g)}
+.adm :is(a,button).text-red-500{color:#dc2626}
+.adm p.text-indigo-600,.adm td.text-indigo-600{color:#374151}
+
+/* ── Cards ── */
+.adm .bg-white:is(.rounded,.rounded-lg,.rounded-xl,.rounded-2xl):is(div,form,section,a,details){border-radius:14px}
+.adm .bg-white:is(.shadow,.shadow-sm):is(div,form,section,a,details){border:1px solid var(--line);box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.adm .bg-white.border:not(.shadow):not(.shadow-sm):is(div,form,section).rounded-2xl{border-color:var(--line);box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.adm fieldset.border{border-radius:12px;border-color:var(--line)}
+
+/* ── Buttons: one primary colour everywhere ── */
+.adm :is(a,button):is(.bg-gray-800,.bg-gray-900,.bg-indigo-600,.bg-green-600,.bg-green-700,.bg-blue-600,.bg-\[\#14532d\],.bg-\[\#1a6b3a\]){background-color:var(--g);color:#fff;border-color:var(--g)}
+.adm :is(a,button):is(.bg-gray-800,.bg-gray-900,.bg-indigo-600,.bg-green-600,.bg-green-700,.bg-blue-600,.bg-\[\#14532d\],.bg-\[\#1a6b3a\]):hover{background-color:var(--g-dark)}
+.adm :is(a,button):is([class*="px-3"],[class*="px-4"],[class*="px-5"],[class*="px-6"],[class*="px-8"]):is(.rounded,.rounded-lg,.rounded-xl){border-radius:9px;font-weight:600}
+.adm :is(a,button):focus-visible,.adm summary:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.adm button:disabled{cursor:not-allowed}
+
+/* ── Forms ── */
+.adm :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=color],[type=range],[type=submit],[type=button]),select,textarea):not(.sr-only){border:1px solid #cbd2da;border-radius:9px;background-color:#fff;color:#111827;transition:border-color .15s,box-shadow .15s}
+.adm :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=color],[type=range],[type=submit],[type=button]),select,textarea):hover{border-color:#8b95a3}
+.adm :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=color],[type=range],[type=submit],[type=button]),select,textarea):focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px rgba(26,107,58,.16)}
+.adm :is(input,select,textarea):disabled,.adm input[readonly]{background-color:#f3f4f6;color:#4b5563}
+.adm ::placeholder{color:#7b8593}
+.adm :is(input[type=checkbox],input[type=radio]):not(.sr-only){width:17px;height:17px;accent-color:var(--g);flex-shrink:0}
+.adm label.text-xs{font-weight:600;color:#374151}
+.adm input[type=file]{max-width:100%;font-size:13px;color:#5b6472}
+.adm input[type=file]::file-selector-button{border:0;border-radius:7px;background:var(--g-soft);color:var(--g-dark);font-weight:600;padding:7px 13px;margin-right:10px;cursor:pointer}
+
+/* ── Tables ── */
+.adm thead{background:#f7f9f8}
+.adm thead th{font-size:.8125rem;font-weight:700;color:#4b5563;text-transform:none;letter-spacing:0;padding-top:12px;padding-bottom:12px}
+.adm thead tr,.adm thead{border-color:var(--line)}
+.adm tbody tr{transition:background-color .12s}
+.adm tbody tr:hover{background-color:#f7fbf8}
+/* status badges */
+.adm td button[class*="-100"].rounded{border-radius:999px;font-weight:600}
+.adm td.font-mono{white-space:nowrap}
+.adm td input[type=checkbox],.adm th input[type=checkbox]{vertical-align:middle}
+.adm :is(td,th).px-4{padding-inline:13px}
+.adm td span[class*="bg-"][class*="text-"]:is(.rounded,.rounded-full,.rounded-md,.rounded-lg){border-radius:999px;padding:2px 10px;white-space:nowrap;font-weight:600}
+/* plain text actions at the end of a row become small buttons */
+.adm tbody td:last-child :is(a,button):not([class*="bg-"]):not([class*="border"]){display:inline-flex;align-items:center;padding:4px 11px;margin:2px 0;border:1px solid #d5dae1;border-radius:8px;background:#fff;font-size:.8125rem;font-weight:600;line-height:1.5;text-decoration:none;white-space:nowrap}
+.adm tbody td:last-child :is(a,button):not([class*="bg-"]):not([class*="border"]):hover{border-color:currentColor;background:#f7fbf8}
+.adm tbody td:last-child :is(a,button)[class*="text-red"]:not([class*="bg-"]):not([class*="border"]){border-color:#fecaca}
+.adm tbody td:last-child :is(a,button)[class*="text-red"]:not([class*="bg-"]):not([class*="border"]):hover{background:#fef2f2}
+.adm tbody td :is(a,button).bg-red-600{background:#fff;color:#dc2626;box-shadow:inset 0 0 0 1px #fecaca}
+.adm tbody td :is(a,button).bg-red-600:hover{background:#fef2f2;box-shadow:inset 0 0 0 1px #dc2626}
+
+/* ── Dashboard ── */
+.ad-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 26px;margin-bottom:18px;border-radius:16px;background:linear-gradient(110deg,#0d3520,#1a6b3a);color:#fff}
+.ad-hero h1{font-size:1.5rem;font-weight:700;line-height:1.35}.ad-hero p{font-size:.875rem;color:#d3ead9;margin-top:2px}
+.ad-hero-actions{display:flex;gap:10px}
+.ad-hero-actions a{padding:10px 18px;border-radius:10px;font-size:.875rem;font-weight:700;white-space:nowrap}
+.ad-btn-light{background:#fff;color:#14532d}.ad-btn-light:hover{background:#ecfdf3}
+.ad-btn-ghost{border:1px solid rgba(255,255,255,.55);color:#fff}.ad-btn-ghost:hover{background:rgba(255,255,255,.12)}
+.ad-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.ad-kpi{display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 3px rgba(16,24,40,.06)}
+a.ad-kpi:hover{border-color:var(--g)}
+.ad-kpi-icon{width:46px;height:46px;border-radius:12px;background:var(--g-soft);color:var(--g);display:grid;place-items:center;flex-shrink:0}
+.ad-kpi-icon svg{width:24px;height:24px}
+.ad-kpi small{display:block;font-size:.8125rem;color:#5b6472}.ad-kpi strong{display:block;font-size:1.5rem;line-height:1.3;color:#111827}
+.ad-panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:16px 18px;margin-bottom:16px}
+.ad-panel h2{font-size:.9375rem;font-weight:700;color:#111827;margin-bottom:10px}
+.ad-flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.ad-flow div{padding:10px 14px;border-radius:10px;background:#f8faf9;border-left:4px solid var(--c)}
+.ad-flow strong{display:block;font-size:1.25rem;line-height:1.3;color:#111827}.ad-flow span{font-size:.8125rem;color:#4b5563}
+.ad-cols{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+.ad-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;margin:0 -10px;border-radius:9px;font-size:.875rem;color:#374151}
+.ad-row:hover{background:#f3f8f5;color:var(--g-dark)}
+.ad-row strong{font-weight:700;color:#4b5563}.ad-row strong.is-on{min-width:28px;text-align:center;padding:1px 9px;border-radius:999px;background:var(--g);color:#fff}
+.ad-links{display:flex;flex-wrap:wrap;gap:8px}
+.ad-links a{padding:6px 12px;border-radius:9px;background:#f3f6f4;color:#374151;font-size:.8125rem;font-weight:600}.ad-links a:hover{background:var(--g-soft);color:var(--g-dark)}
+@media(max-width:1023px){.ad-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ad-flow{grid-template-columns:repeat(3,minmax(0,1fr))}.ad-cols{grid-template-columns:minmax(0,1fr)}.ad-hero{flex-direction:column;align-items:flex-start}}
+
+/* ── Pop-ups and tables without their own cell padding ── */
+.adm dialog{margin:auto}
+.adm .qe-btn-primary{background:var(--g);border-color:var(--g)}.adm .qe-btn-primary:hover{background:var(--g-dark)}
+.adm :is(td,th):not([class*="px-"]):not([class*="p-"]){padding-inline:10px}

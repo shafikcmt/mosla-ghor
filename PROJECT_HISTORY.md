@@ -64,6 +64,7 @@ Steadfast ও multi-courier driver, ভেন্ডর pickup point ও parcel, 
 - **অ্যাডমিন তালিকায় তারিখ** (branch `claude/vigilant-babbage-rgc6mn`, migration নেই): এনকোয়ারিতে তারিখের কলাম; এনকোয়ারি, অর্ডার ও কোটেশনে দিন/মাস/নিজের তারিখের ফিল্টার (`App\Support\DateFilter`, `admin/partials/date-filter`)। ডাটাবেসে সময় UTC, অ্যাডমিনের এই পেজগুলোয় বাংলাদেশ সময় দেখায়।
 - পণ্যের JSON-LD-এ `@context` ভেঙে যাচ্ছিল, কারণ Blade-এর নিজের `@context` directive আছে। Blade-এর `{!! !!}`-এর ভেতরে `@@context` লিখতে হয়।
 - **পণ্য এন্ট্রি/সম্পাদনা পেজের নতুন ডেস্কটপ ডিজাইন** (একই branch, migration নেই): দুই কলাম, উপরে আটকে থাকা সেভ বার, ডানে প্রকাশ/বিক্রয় মাধ্যম/ক্যাটাগরি ও লাইভ প্রিভিউ। ফর্মের ঘরের নাম ও সেভের নিয়ম আগের মতোই। ফাইল: `public/css/product-editor.css`, `public/js/product-editor.js`, `partials/products/*`। CSS/JS বদলালে `editor.blade.php`-এর `?v=` বাড়ান।
+- **সব অ্যাডমিন পেজের এক ডিজাইন** (একই branch, migration নেই): `public/css/admin-ui.css` (`.adm`-এর ভেতরে কার্ড, বাটন, টেবিল, ফর্ম), নতুন ড্যাশবোর্ড। `/admin/vendor-wallet` ও `/admin/paykari-combo` আগে Error 500 দিত, ঠিক করা হয়েছে; কম্বো এনকোয়ারি এখন মেনুতে। `AdminPagesOpenTest` দেখে সব অ্যাডমিন পেজ খোলে কি না। ভেন্ডর প্যানেলের বাকি পেজে এই ডিজাইন দেওয়া হয়নি।
 
 ## বাকি ও যাচাই না হওয়া কাজ
 

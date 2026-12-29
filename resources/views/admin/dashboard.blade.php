@@ -4,84 +4,57 @@
 
 @section('content')
 
-<h1 class="text-xl font-bold text-gray-800 mb-6">ড্যাশবোর্ড</h1>
-
-{{-- ── Paykari enquiry widgets ──────────────────────────────────────── --}}
-@isset($enquiryStats)
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-    <a href="{{ route('admin.wholesale.enquiry.index', ['status' => 'pending']) }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:border-amber-300 transition-colors">
-        <p class="text-xs text-gray-400">নতুন Enquiry</p>
-        <p class="text-2xl font-bold text-amber-600 mt-1">{{ $enquiryStats['new_enquiries'] }}</p>
-    </a>
-    <a href="{{ route('admin.wholesale.quote.index', ['status' => 'sent_to_customer']) }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:border-blue-300 transition-colors">
-        <p class="text-xs text-gray-400">নতুন Quote</p>
-        <p class="text-2xl font-bold text-blue-600 mt-1">{{ $enquiryStats['new_quotes'] }}</p>
-    </a>
-    <a href="{{ route('admin.wholesale.chat.index') }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:border-indigo-300 transition-colors">
-        <p class="text-xs text-gray-400">নতুন বার্তা</p>
-        <p class="text-2xl font-bold text-indigo-600 mt-1">{{ $enquiryStats['new_messages'] }}</p>
-    </a>
-    <a href="{{ route('admin.wholesale.quote.index', ['status' => 'converted_to_order']) }}" class="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:border-green-300 transition-colors">
-        <p class="text-xs text-gray-400">Confirm অর্ডার</p>
-        <p class="text-2xl font-bold text-green-600 mt-1">{{ $enquiryStats['confirmed_orders'] }}</p>
-    </a>
-</div>
-@endisset
-
-{{-- ── Stats grid ──────────────────────────────────────────────────── --}}
-<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
-
-    @php
-    $cards = [
-        ['label' => 'মোট অর্ডার',    'value' => $stats['total_orders'],    'color' => 'bg-gray-800  text-white'],
-        ['label' => 'অপেক্ষায়',      'value' => $stats['pending'],         'color' => 'bg-yellow-50 text-yellow-800 border border-yellow-200'],
-        ['label' => 'নিশ্চিত',        'value' => $stats['confirmed'],       'color' => 'bg-blue-50   text-blue-800   border border-blue-200'],
-        ['label' => 'প্রসেসিং',       'value' => $stats['processing'],      'color' => 'bg-indigo-50 text-indigo-800 border border-indigo-200'],
-        ['label' => 'শিপড',           'value' => $stats['shipped'],         'color' => 'bg-cyan-50   text-cyan-800   border border-cyan-200'],
-        ['label' => 'ডেলিভারড',       'value' => $stats['delivered'],       'color' => 'bg-green-50  text-green-800  border border-green-200'],
-        ['label' => 'বাতিল',          'value' => $stats['cancelled'],       'color' => 'bg-red-50    text-red-800    border border-red-200'],
-        ['label' => 'মোট বিক্রয়',    'value' => '৳' . number_format($stats['total_sales'], 0), 'color' => 'bg-emerald-700 text-white'],
-        ['label' => 'আজকের বিক্রয়',  'value' => '৳' . number_format($stats['today_sales'], 0), 'color' => 'bg-emerald-50  text-emerald-800 border border-emerald-200'],
-        ['label' => 'আজকের অর্ডার',  'value' => $stats['today_orders'],    'color' => 'bg-amber-50  text-amber-800  border border-amber-200'],
-        ['label' => 'মোট পণ্য',       'value' => $stats['total_products'],  'color' => 'bg-white     text-gray-700   border border-gray-200'],
-        ['label' => 'সক্রিয় পণ্য',   'value' => $stats['active_products'], 'color' => 'bg-white     text-gray-700   border border-gray-200'],
-        ['label' => 'মোট কম্বো',      'value' => $stats['total_combos'],   'color' => 'bg-white     text-gray-700   border border-gray-200'],
-        ['label' => 'সক্রিয় কম্বো',  'value' => $stats['active_combos'],  'color' => 'bg-white     text-gray-700   border border-gray-200'],
+@php
+    $money = fn ($n) => '৳' . number_format($n, 0);
+    $kpis = [
+        ['আজকের অর্ডার', $stats['today_orders'], 'cart', null],
+        ['আজকের বিক্রয়', $money($stats['today_sales']), 'cash', null],
+        ['মোট অর্ডার', $stats['total_orders'], 'clip', route('admin.orders.index')],
+        ['মোট বিক্রয়', $money($stats['total_sales']), 'chart', null],
     ];
-    @endphp
+    $kpiIcons = [
+        'cart'  => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z',
+        'cash'  => 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+        'clip'  => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
+        'chart' => 'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z',
+    ];
+    $flow = [
+        ['অপেক্ষায়', 'pending', '#d97706'], ['নিশ্চিত', 'confirmed', '#2563eb'], ['প্রসেসিং', 'processing', '#4f46e5'],
+        ['শিপড', 'shipped', '#0891b2'], ['ডেলিভারড', 'delivered', '#15803d'], ['বাতিল', 'cancelled', '#dc2626'],
+    ];
+@endphp
 
-    @foreach($cards as $card)
-    <div class="rounded-lg px-4 py-4 {{ $card['color'] }} shadow-sm">
-        <div class="text-2xl font-bold leading-none mb-1">{{ $card['value'] }}</div>
-        <div class="text-xs font-medium opacity-70 mt-1">{{ $card['label'] }}</div>
+<div class="ad-hero">
+    <div>
+        <h1>ড্যাশবোর্ড</h1>
+        <p>স্বাগতম, {{ auth()->user()->name }} · {{ now('Asia/Dhaka')->format('d M Y') }}</p>
     </div>
-    @endforeach
-
+    <div class="ad-hero-actions">
+        <a href="{{ route('admin.orders.manual.create') }}" class="ad-btn-light">+ ফোন / WhatsApp অর্ডার</a>
+        <a href="{{ route('admin.products.create') }}" class="ad-btn-ghost">+ নতুন পণ্য</a>
+    </div>
 </div>
 
-{{-- ── Quick links ─────────────────────────────────────────────────── --}}
-<div class="bg-white rounded shadow-sm border border-gray-100 px-5 py-4 mb-8">
-    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">দ্রুত লিংক</p>
-    <div class="flex flex-wrap gap-2">
-        @foreach([
-            ['পণ্য',              route('admin.products.index')],
-            ['কম্বো',             route('admin.combos.index')],
-            ['অর্ডার',            route('admin.orders.index')],
-            ['পেমেন্ট সেটিং',    route('admin.payment-settings.index')],
-            ['ডেলিভারি সেটিং',   route('admin.delivery-settings.index')],
-            ['ডেলিভারি জোন',     route('admin.delivery-zones.index')],
-            ['FAQ',               route('admin.faqs.index')],
-            ['রিভিউ',             route('admin.reviews.index')],
-            ['ওয়েব সেটিং',      route('admin.website-settings.index')],
-        ] as [$label, $url])
-        <a href="{{ $url }}"
-           class="inline-block bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium px-3 py-1.5 rounded transition-colors">
-            {{ $label }}
-        </a>
+<div class="ad-kpis">
+    @foreach($kpis as [$label, $value, $icon, $url])
+    <{{ $url ? 'a href='.$url : 'div' }} class="ad-kpi">
+        <span class="ad-kpi-icon"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $kpiIcons[$icon] }}"/></svg></span>
+        <span><small>{{ $label }}</small><strong>{{ $value }}</strong></span>
+    </{{ $url ? 'a' : 'div' }}>
+    @endforeach
+</div>
+
+<section class="ad-panel">
+    <h2>অর্ডারের অবস্থা</h2>
+    <div class="ad-flow">
+        @foreach($flow as [$label, $key, $color])
+        <div style="--c:{{ $color }}"><strong>{{ $stats[$key] }}</strong><span>{{ $label }}</span></div>
         @endforeach
     </div>
-</div>
+</section>
 
+<div class="ad-cols">
+<div class="ad-main">
 {{-- ── Recent orders ───────────────────────────────────────────────── --}}
 <div class="bg-white rounded shadow-sm border border-gray-100 overflow-hidden">
     <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
@@ -155,6 +128,44 @@
         </table>
     </div>
     @endif
+</div>
+</div>
+<aside class="ad-side">
+    @isset($enquiryStats)
+    <section class="ad-panel">
+        <h2>পাইকারি</h2>
+        @foreach([
+            ['নতুন এনকোয়ারি', $enquiryStats['new_enquiries'], route('admin.wholesale.enquiry.index', ['status' => 'pending'])],
+            ['পাঠানো কোটেশন', $enquiryStats['new_quotes'], route('admin.wholesale.quote.index', ['status' => 'sent_to_customer'])],
+            ['নতুন বার্তা', $enquiryStats['new_messages'], route('admin.wholesale.chat.index')],
+            ['নিশ্চিত অর্ডার', $enquiryStats['confirmed_orders'], route('admin.wholesale.quote.index', ['status' => 'converted_to_order'])],
+        ] as [$label, $count, $url])
+        <a href="{{ $url }}" class="ad-row"><span>{{ $label }}</span><strong @class(['is-on' => $count > 0])>{{ $count }}</strong></a>
+        @endforeach
+    </section>
+    @endisset
+    <section class="ad-panel">
+        <h2>দোকান</h2>
+        <a href="{{ route('admin.products.index') }}" class="ad-row"><span>সক্রিয় পণ্য</span><strong>{{ $stats['active_products'] }} / {{ $stats['total_products'] }}</strong></a>
+        <a href="{{ route('admin.combos.index') }}" class="ad-row"><span>সক্রিয় কম্বো</span><strong>{{ $stats['active_combos'] }} / {{ $stats['total_combos'] }}</strong></a>
+    </section>
+    <section class="ad-panel">
+        <h2>দ্রুত লিংক</h2>
+        <div class="ad-links">
+            @foreach([
+                ['প্রাইস বোর্ড', route('admin.price-board.index')],
+                ['পেমেন্ট সেটিং', route('admin.payment-settings.index')],
+                ['ডেলিভারি সেটিং', route('admin.delivery-settings.index')],
+                ['ডেলিভারি জোন', route('admin.delivery-zones.index')],
+                ['FAQ', route('admin.faqs.index')],
+                ['রিভিউ', route('admin.reviews.index')],
+                ['ওয়েব সেটিং', route('admin.website-settings.index')],
+            ] as [$label, $url])
+            <a href="{{ $url }}">{{ $label }}</a>
+            @endforeach
+        </div>
+    </section>
+</aside>
 </div>
 
 @endsection
