@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\WholesaleChatMessage;
 use App\Models\WholesaleEnquiry;
 use App\Models\WholesaleQuote;
+use App\Support\DateFilter;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -20,6 +21,10 @@ class DashboardController extends Controller
             ->pluck('count', 'order_status')
             ->all();
 
+        // "Today" is the Bangladesh day (the database stores UTC). Cancelled orders are not sales.
+        $todayStart = now(DateFilter::TIMEZONE)->startOfDay()->utc();
+        $sales = Order::where('order_status', '!=', 'cancelled');
+
         $stats = [
             'total_orders'    => Order::count(),
             'pending'         => $statusCounts['pending']    ?? 0,
@@ -28,9 +33,9 @@ class DashboardController extends Controller
             'shipped'         => $statusCounts['shipped']    ?? 0,
             'delivered'       => $statusCounts['delivered']  ?? 0,
             'cancelled'       => $statusCounts['cancelled']  ?? 0,
-            'total_sales'     => (float) Order::sum('grand_total'),
-            'today_sales'     => (float) Order::whereDate('created_at', today())->sum('grand_total'),
-            'today_orders'    => Order::whereDate('created_at', today())->count(),
+            'total_sales'     => (float) (clone $sales)->sum('grand_total'),
+            'today_sales'     => (float) (clone $sales)->where('created_at', '>=', $todayStart)->sum('grand_total'),
+            'today_orders'    => Order::where('created_at', '>=', $todayStart)->count(),
             'total_products'  => Product::count(),
             'active_products' => Product::where('is_active', true)->count(),
             'total_combos'    => Combo::count(),

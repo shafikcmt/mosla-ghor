@@ -118,4 +118,19 @@ class AdminListDateFilterTest extends TestCase
         $this->get(route('admin.wholesale.quote.index', ['period' => '2026-12']))->assertOk()
             ->assertSee('৳222.00')->assertDontSee('৳111.00');
     }
+
+    public function test_dashboard_sales_skip_cancelled_orders_and_today_is_the_bangladesh_day(): void
+    {
+        $this->order('Yesterday', '2026-12-28 17:59:00');  // 11:59 PM on 28 December in Dhaka
+        $this->order('JustToday', '2026-12-28 18:00:00');  // 12:00 AM on 29 December in Dhaka
+        $this->order('Evening', '2026-12-29 13:00:00');
+        $this->order('Cancelled', '2026-12-29 12:00:00')->forceFill(['order_status' => 'cancelled'])->saveQuietly();
+
+        $stats = $this->get(route('admin.dashboard'))->assertOk()->viewData('stats');
+
+        $this->assertSame(300.0, $stats['total_sales']);
+        $this->assertSame(200.0, $stats['today_sales']);
+        $this->assertSame(3, $stats['today_orders']);
+        $this->assertSame(4, $stats['total_orders']);
+    }
 }
