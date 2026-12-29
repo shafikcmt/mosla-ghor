@@ -76,6 +76,25 @@ class AdminBulkActionTest extends TestCase
         $this->assertNull($plain->fresh());
         $this->assertNotNull($asked->fresh());
         $this->assertNotNull($enquiry->fresh());
+
+        // The delete button on the row follows the same rule.
+        $this->delete(route('admin.products.destroy', $asked))->assertSessionHas('error');
+        $this->assertNotNull($enquiry->fresh());
+        $enquiry->delete();
+        $this->delete(route('admin.products.destroy', $asked))->assertSessionHas('success');
+        $this->assertNull($asked->fresh());
+    }
+
+    public function test_a_vendor_cannot_delete_a_product_with_enquiries_either(): void
+    {
+        $user = User::factory()->create(['role' => 'vendor', 'is_admin' => false]);
+        $vendor = \App\Models\Vendor::create(['user_id' => $user->id, 'shop_name' => 'QA', 'slug' => 'qa', 'email' => 'qa@example.com', 'owner_name' => 'QA', 'phone' => '01700000002', 'status' => 'approved']);
+        $product = $this->product('asked', ['vendor_id' => $vendor->id, 'approval_status' => 'approved']);
+        $enquiry = $this->enquiry($product);
+
+        $this->actingAs($user)->delete(route('vendor.products.destroy', $product))->assertSessionHas('error');
+        $this->assertNotNull($product->fresh());
+        $this->assertNotNull($enquiry->fresh());
     }
 
     public function test_orders_go_to_trash_with_the_reason_and_come_back(): void
